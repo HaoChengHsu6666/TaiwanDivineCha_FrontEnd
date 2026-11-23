@@ -8,7 +8,6 @@ import { AuthRoutingModule } from './auth-routing.module';
 import { AuthModalComponent } from './auth-modal/auth-modal.component';
 import { ForgotPasswordComponent } from './forgot-password/forgot-password.component';
 import { ResetPasswordComponent } from './reset-password/reset-password.component'; // 之前修正 ForgotPasswordComponent 用的
-import { ActivateAccountComponent } from './activate-account/activate-account.component';
 import { RegistrationSuccessComponent } from './registration-success/registration-success.component';
 
 
@@ -30,7 +29,6 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
     AuthModalComponent,
     ForgotPasswordComponent,
     ResetPasswordComponent,
-    ActivateAccountComponent,
     RegistrationSuccessComponent,
   ],
   imports: [

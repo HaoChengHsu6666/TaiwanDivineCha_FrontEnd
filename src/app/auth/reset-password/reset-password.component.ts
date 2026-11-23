@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
-import { FormBuilder, FormGroup, Validators, ValidatorFn, AbstractControl } from '@angular/forms';
+import { FormBuilder, FormGroup, FormGroupDirective, NgForm, Validators, ValidatorFn, AbstractControl } from '@angular/forms';
+import { ErrorStateMatcher } from '@angular/material/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -17,6 +18,14 @@ export class ResetPasswordComponent implements OnInit {
   token: string | null = null;
   isLoading: boolean = false;
   message: string = ''; // 用於顯示成功或失敗訊息
+
+  // 確認密碼欄位：除了自身錯誤外，表單層級的 mismatch 也要讓欄位顯示紅框與 mat-error
+  confirmPasswordMatcher: ErrorStateMatcher = {
+    isErrorState: (control: AbstractControl | null, form: FormGroupDirective | NgForm | null): boolean =>
+      !!control &&
+      (control.invalid || !!this.resetPasswordForm?.hasError('mismatch')) &&
+      (control.dirty || control.touched || !!form?.submitted)
+  };
 
   constructor(
     private fb: FormBuilder,

@@ -1,0 +1,31 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project
+
+Angular 17 (NgModule-based, **not** standalone) storefront for a Taiwanese tea brand ("來品神茶"). UI uses Angular Material (indigo-pink prebuilt theme) and SCSS. Code comments and user-facing strings are mostly Traditional Chinese — keep new UI text in Chinese. The backend is a separate Spring Boot service expected at `http://localhost:8080`.
+
+## Commands
+
+- `npm start` (`ng serve`) — dev server at http://localhost:4200, proxies `/api` → `http://localhost:8080` via `proxy.conf.json`
+- `npm run build` — production build (default config) to `dist/taiwan-divine-cha`; budgets: 500kb warn / 1mb error initial, 2kb warn / 4kb error per component stylesheet
+- `npm run watch` — dev build in watch mode
+- `npm test` — Karma/Jasmine. There are currently **no spec files**, and schematics in `angular.json` set `skipTests: true`, so `ng generate` won't create them.
+- Generated components default to `standalone: false` and `scss`; declare new components in the relevant NgModule.
+
+## Architecture
+
+- **Modules**: `AppModule` eagerly declares almost all page components (home, product list/detail/options, brand story, FAQ, checkout, personal center, contact us, store-selection modal) and imports Material modules directly. `ShoppingCartModule` is eagerly imported. `AuthModule` is **lazy-loaded** at `/auth` and must not be imported into `AppModule`.
+- **Layout**: `AppComponent` renders only `<app-layout>`; `LayoutComponent` holds the header/nav, product search overlay, and opens `AuthModalComponent` (login/register tabs, via `MatDialog` with `data.selectedTabIndex`). Login and registration happen in this modal; there is no `/auth/login` route, even though guards redirect to it (it hits the `**` → `''` fallback).
+- **Routing** (`app-routing.module.ts`): `checkout`, `personal-center`, `contact-us` are protected by `AuthGuard`. Auth routes: `forgot-password`, `reset-password/:token`, `registration-success`.
+- **Auth flow**:
+  - Registration is email only. The backend emails a link to `/auth/reset-password/:token`. `ResetPasswordComponent` posts `{token, newPassword}` to `/api/auth/reset-password`, which both sets the password and marks the email verified.
+  - The same page and endpoint handle forgot-password reset links. There is no separate activation page or `verify-email` call; it was removed as dead code. Keep activation on this shared route unless the backend adds a dedicated endpoint. Login (with captcha) stores the JWT and `isProfileCompleted` in `localStorage`. If `isProfileCompleted === false`, the auth modal forces navigation to `/personal-center` (first login must fill in a name). `AuthInterceptor` adds `Authorization: Bearer <token>` to every request.
+- **Two `AuthGuard` classes exist**: `core/guards/auth.guard.ts` (used by routing; checks the token, then calls backend `POST /auth/validate-token`) and `core/services/auth.guard.ts` (local token check only, unused). Import the one from `core/guards`.
+- **Services** (`core/services`, all `providedIn: 'root'`):
+  - `AuthService` builds URLs from `environment.apiUrl` (`/api` in dev, so it goes through the proxy).
+  - `CartService`, `OrderService`, `UserService` hardcode `http://localhost:8080/api/...` and bypass the proxy and environment. Prefer `environment.apiUrl` for new or edited code.
+  - `ProductService` serves **hardcoded mock product data** via `of(...)`. It does not call the backend yet. When it does, note that backend `GET /api/products/**` is public, but POST/PUT/DELETE require a user with `role = ADMIN`.
+- **Backend security expectations**: public (no JWT) endpoints are login, register, captcha, check-email, forgot-password, reset-password, validate-reset-token, `/api/contactUs`, and product GETs. Everything else returns **403** without a valid `Authorization` header. Backend CORS only allows the backend's configured `FRONTEND_URL` (default `http://localhost:4200`), which matters for the services that bypass the proxy.
+- **Environments**: `angular.json` has **no `fileReplacements`**, so `environment.prod.ts` (placeholder `https://api.yourdomain.com/api`) is never swapped in. Production builds still use `environment.ts`.
