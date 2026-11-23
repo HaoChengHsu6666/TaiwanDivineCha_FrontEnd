@@ -160,6 +160,7 @@ export class AuthService {
   // 登出
   logout(): void {
     localStorage.removeItem('token');
+    localStorage.removeItem('isProfileCompleted');
     localStorage.removeItem('currentUser'); // 保留移除 currentUser，以防舊資料殘留
     // 您可能還需要導航到登入頁面或主頁
   }
