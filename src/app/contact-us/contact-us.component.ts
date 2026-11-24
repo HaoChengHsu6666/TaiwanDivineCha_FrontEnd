@@ -55,8 +55,11 @@ export class ContactUsComponent {
         }
       },
       error => {
-        // 錯誤處理可以更詳細，例如根據 error.status 判斷
-        alert('提交失敗，請稍後再試');
+        // 400：後端欄位驗證失敗，回傳 { success: false, message } (中文訊息)
+        const message = error?.status === 400 && error.error?.message
+          ? error.error.message
+          : '請稍後再試';
+        alert('提交失敗：' + message);
         console.error('提交表單時發生錯誤:', error);
       }
     );

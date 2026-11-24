@@ -65,7 +65,7 @@
               請輸入有效的電子郵件格式。
             </mat-error>
             <mat-error *ngIf="registerEmailControl?.hasError('emailTaken') && registerEmailControl?.touched">
-              此電子郵件已被註冊，請直接登入。
+              此電子郵件已被註冊，請直接登入；若尚未完成驗證或驗證信已過期，請使用「忘記密碼」重新寄送。
             </mat-error>
             <mat-spinner *ngIf="registerLoading && registerEmailControl?.pending" [diameter]="20"></mat-spinner>
           </mat-form-field>

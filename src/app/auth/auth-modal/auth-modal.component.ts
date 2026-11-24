@@ -184,7 +184,7 @@ export class AuthModalComponent implements OnInit {
 
   goToForgotPassword(): void {
     this.dialogRef.close(); // 關閉當前模態框
-    this.router.navigate(['/forgot-password']); // 導航到忘記密碼頁面
+    this.router.navigate(['/auth/forgot-password']); // 導航到忘記密碼頁面
   }
 
   onNoClick(): void {
