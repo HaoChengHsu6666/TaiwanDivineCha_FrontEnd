@@ -22,9 +22,6 @@
             <mat-error *ngIf="loginPasswordControl?.hasError('required') && loginPasswordControl?.touched">
               密碼是必填項。
             </mat-error>
-            <mat-error *ngIf="loginPasswordControl?.hasError('minlength') && loginPasswordControl?.touched">
-              密碼至少需要 {{ loginPasswordControl?.errors?.['minlength']?.requiredLength }} 個字符。
-            </mat-error>
           </mat-form-field>
 
           <div class="captcha-container">

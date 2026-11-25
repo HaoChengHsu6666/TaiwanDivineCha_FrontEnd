@@ -52,7 +52,7 @@ export class AuthModalComponent implements OnInit {
   initLoginForm(): void {
     this.loginForm = this.fb.group({
       email: ['', [Validators.required, Validators.email]],
-      password: ['', [Validators.required, Validators.minLength(6)]],
+      password: ['', [Validators.required]], // 登入只檢查必填；密碼規則 (password-policy.ts) 僅用於設定密碼
       captcha: ['', [Validators.required]]
     });
   }

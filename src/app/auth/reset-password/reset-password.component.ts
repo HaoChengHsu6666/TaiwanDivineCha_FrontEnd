@@ -6,6 +6,9 @@ import { AuthService } from '../../core/services/auth.service';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatDialog } from '@angular/material/dialog';
 import { AuthModalComponent } from '../auth-modal/auth-modal.component'; // 導入 AuthModalComponent
+import {
+  PASSWORD_HINT, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, PASSWORD_PATTERN, PASSWORD_PATTERN_ERROR
+} from '../../core/validators/password-policy';
 
 @Component({
   selector: 'app-reset-password',
@@ -18,6 +21,12 @@ export class ResetPasswordComponent implements OnInit {
   token: string | null = null;
   isLoading: boolean = false;
   message: string = ''; // 用於顯示成功或失敗訊息
+
+  // 密碼規則與提示文字 (與後端 PasswordPolicy 一致)
+  readonly passwordHint = PASSWORD_HINT;
+  readonly passwordPatternError = PASSWORD_PATTERN_ERROR;
+  readonly passwordMinLength = PASSWORD_MIN_LENGTH;
+  readonly passwordMaxLength = PASSWORD_MAX_LENGTH;
 
   // 確認密碼欄位：除了自身錯誤外，表單層級的 mismatch 也要讓欄位顯示紅框與 mat-error
   confirmPasswordMatcher: ErrorStateMatcher = {
@@ -49,7 +58,12 @@ export class ResetPasswordComponent implements OnInit {
     });
 
     this.resetPasswordForm = this.fb.group({
-      newPassword: ['', [Validators.required, Validators.minLength(8), Validators.pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/)]], // 至少8位，包含大小寫字母、數字和特殊字符
+      newPassword: ['', [
+        Validators.required,
+        Validators.minLength(PASSWORD_MIN_LENGTH),
+        Validators.maxLength(PASSWORD_MAX_LENGTH),
+        Validators.pattern(PASSWORD_PATTERN)
+      ]],
       confirmPassword: ['', Validators.required]
     }, { validators: this.passwordMatchValidator });
   }
