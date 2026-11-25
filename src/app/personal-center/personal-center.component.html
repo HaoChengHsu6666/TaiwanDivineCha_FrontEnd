@@ -1,9 +1,12 @@
 <div class="personal-center-container">
   <div class="left-section">
     <h2>會員資料</h2>
+    <div class="profile-hint" *ngIf="profileLoaded && !userProfile.isProfileCompleted" role="status">
+      歡迎加入！請先填寫姓名並按「儲存」，完成會員資料。
+    </div>
     <div class="info-group">
-      <label for="name">姓名</label>
-      <input type="text" id="name" name="name" [(ngModel)]="userProfile.name" placeholder="請輸入姓名">
+      <label for="name">姓名 <span class="required">*</span></label>
+      <input type="text" id="name" name="name" [(ngModel)]="userProfile.name" placeholder="請輸入姓名" maxlength="255" required>
     </div>
     <div class="info-group">
       <label for="email">電郵</label>
@@ -19,7 +22,7 @@
       <span class="help-icon">?</span>
     </div>
     <a href="#" class="link-button">設定新的密碼</a>
-    <button mat-button class="save-button" (click)="saveProfile()">儲存</button>
+    <button mat-button class="save-button" (click)="saveProfile()" [disabled]="saving">儲存</button>
   </div>
 
   <div class="right-section">

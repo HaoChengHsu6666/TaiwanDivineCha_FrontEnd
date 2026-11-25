@@ -7,7 +7,7 @@ import { environment } from '../../../environments/environment';
 // 定義登入回應的介面，使其與後端 AuthenticationResponse 匹配
 interface AuthResponse {
   token: string; // 後端回傳的 JWT Token
-  isProfileCompleted?: boolean; // 新增：表示用戶資料是否已完成
+  isProfileCompleted: boolean; // 是否已填寫姓名；false 時登入後導向個人中心
 }
 
 // 定義註冊成功的介面，後端可能只返回一個訊息
@@ -84,8 +84,7 @@ export class AuthService {
       tap(response => {
         if (response && response.token) {
           localStorage.setItem('token', response.token);
-          // 將 isProfileCompleted 儲存到 localStorage
-          localStorage.setItem('isProfileCompleted', response.isProfileCompleted ? 'true' : 'false');
+          this.setProfileCompleted(response.isProfileCompleted === true);
         }
       }),
       catchError(this.handleError)
@@ -149,6 +148,11 @@ export class AuthService {
   // 檢查用戶是否登入
   isLoggedIn(): boolean {
     return !!this.getToken();
+  }
+
+  // 個人中心儲存資料後同步 isProfileCompleted 狀態
+  setProfileCompleted(completed: boolean): void {
+    localStorage.setItem('isProfileCompleted', completed ? 'true' : 'false');
   }
 
   // 獲取 isProfileCompleted 狀態

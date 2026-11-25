@@ -135,13 +135,14 @@ export class AuthModalComponent implements OnInit {
     this.authService.login(credentials).subscribe({
       next: (response) => {
         this.loginLoading = false;
-        this.snackBar.open('登入成功！', '關閉', { duration: 3000 });
         this.dialogRef.close(true);
 
-        // 檢查 isProfileCompleted 狀態
+        // 首次登入 (尚未填寫姓名)：導向個人中心先完成會員資料
         if (response.isProfileCompleted === false) {
-          this.router.navigate(['/personal-center']); // 強制導航到個人中心
+          this.snackBar.open('登入成功！請先填寫姓名，完成會員資料。', '關閉', { duration: 5000 });
+          this.router.navigate(['/personal-center']);
         } else {
+          this.snackBar.open('登入成功！', '關閉', { duration: 3000 });
           this.router.navigateByUrl(this.returnUrl); // 導航到原定頁面或首頁
         }
       },

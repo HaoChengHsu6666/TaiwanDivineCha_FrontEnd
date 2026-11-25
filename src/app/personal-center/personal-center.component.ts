@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { UserService } from '../core/services/user.service';
 import { User } from '../core/models/user.model';
 import { MatSnackBar } from '@angular/material/snack-bar'; // For showing messages
+import { AuthService } from '../core/services/auth.service';
 
 @Component({
   selector: 'app-personal-center',
@@ -11,8 +12,14 @@ import { MatSnackBar } from '@angular/material/snack-bar'; // For showing messag
 export class PersonalCenterComponent implements OnInit {
 
   userProfile: User = { email: '' }; // Initialize with an empty email
+  profileLoaded = false; // 載入完成前不顯示「請填寫姓名」提示，避免閃爍
+  saving = false;
 
-  constructor(private userService: UserService, private snackBar: MatSnackBar) { }
+  constructor(
+    private userService: UserService,
+    private authService: AuthService,
+    private snackBar: MatSnackBar
+  ) { }
 
   ngOnInit(): void {
     this.getUserProfile();
@@ -22,6 +29,8 @@ export class PersonalCenterComponent implements OnInit {
     this.userService.getUserProfile().subscribe({
       next: (data: User) => {
         this.userProfile = data;
+        this.profileLoaded = true;
+        this.authService.setProfileCompleted(!!data.isProfileCompleted);
         // Format birth date for input type="date"
         if (this.userProfile.birth) {
           this.userProfile.birth = this.formatDateForInput(this.userProfile.birth);
@@ -35,16 +44,24 @@ export class PersonalCenterComponent implements OnInit {
   }
 
   saveProfile(): void {
-    console.log('userProfile.name before sending:', this.userProfile.name);
+    // 姓名為必填：後端以「是否有姓名」判定會員資料是否完成
+    if (!this.userProfile.name?.trim()) {
+      this.snackBar.open('請填寫姓名。', '關閉', { duration: 3000 });
+      return;
+    }
+
     // Ensure birth date is in YYYY-MM-DD format before sending to backend
     const profileToSave = { ...this.userProfile };
     if (profileToSave.birth) {
       profileToSave.birth = this.formatDateForBackend(profileToSave.birth);
     }
 
+    this.saving = true;
     this.userService.updateUserProfile(profileToSave).subscribe({
       next: (data: User) => {
+        this.saving = false;
         this.userProfile = data;
+        this.authService.setProfileCompleted(!!data.isProfileCompleted);
         // Re-format birth date for display after successful save
         if (this.userProfile.birth) {
           this.userProfile.birth = this.formatDateForInput(this.userProfile.birth);
@@ -52,6 +69,7 @@ export class PersonalCenterComponent implements OnInit {
         this.snackBar.open('個人資料已成功更新！', '關閉', { duration: 3000 });
       },
       error: (error) => {
+        this.saving = false;
         console.error('Error updating user profile:', error);
         this.snackBar.open('更新個人資料失敗，請檢查輸入。', '關閉', { duration: 3000 });
       }
