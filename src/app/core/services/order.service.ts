@@ -1,16 +1,24 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import { CreateOrderRequest, Order } from '../models/order.model';
 
 @Injectable({
   providedIn: 'root'
 })
 export class OrderService {
-  private apiUrl = 'http://localhost:8080/api/orders';
+  private apiUrl = `${environment.apiUrl}/orders`;
 
   constructor(private http: HttpClient) { }
 
-  createOrder(orderData: any): Observable<any> {
-    return this.http.post(this.apiUrl, orderData);
+  /** 以目前購物車建立訂單；成功後後端會清空購物車。錯誤時 error.error.message 為中文訊息。 */
+  createOrder(request: CreateOrderRequest): Observable<Order> {
+    return this.http.post<Order>(this.apiUrl, request);
+  }
+
+  /** 查詢自己的訂單 (別人的訂單回 404)。 */
+  getOrder(orderNumber: string): Observable<Order> {
+    return this.http.get<Order>(`${this.apiUrl}/${encodeURIComponent(orderNumber)}`);
   }
 }

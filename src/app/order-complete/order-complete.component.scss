@@ -1,0 +1,65 @@
+.order-complete {
+  max-width: 800px;
+  margin: 20px auto;
+  padding: 20px;
+}
+
+h2 {
+  text-align: center;
+  color: #333;
+}
+
+.order-number {
+  text-align: center;
+  font-size: 1.1em;
+}
+
+.panel {
+  background: #fff;
+  padding: 16px 20px;
+  margin-bottom: 20px;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+
+  h3 {
+    margin-top: 0;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #eee;
+  }
+
+  p {
+    margin: 6px 0;
+  }
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 8px;
+    text-align: left;
+    border-bottom: 1px solid #ddd;
+  }
+}
+
+.total {
+  text-align: right;
+  font-weight: bold;
+}
+
+.error {
+  text-align: center;
+  color: #f44336;
+}
+
+mat-spinner {
+  margin: 40px auto;
+}
+
+.actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}

@@ -43,6 +43,7 @@ import { CheckoutComponent } from './checkout/checkout.component';
 import { StoreSelectionModalComponent } from './store-selection-modal.component'; // <-- 導入 FormsModule
 import { PersonalCenterComponent } from './personal-center/personal-center.component';
 import { ContactUsComponent } from './contact-us/contact-us.component';
+import { OrderCompleteComponent } from './order-complete/order-complete.component';
 
 
 @NgModule({
@@ -61,6 +62,7 @@ import { ContactUsComponent } from './contact-us/contact-us.component';
     StoreSelectionModalComponent,
     PersonalCenterComponent,
     ContactUsComponent,
+    OrderCompleteComponent,
   ],
   imports: [
     BrowserModule,

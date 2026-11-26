@@ -3,8 +3,7 @@
 
   <div class="order-summary">
     <h3>訂單明細</h3>
-    <!-- 修正：將 ng-template #emptyCart 連結到 *ngIf 的 else 條件 -->
-    <ng-container *ngIf="cart && cart.cartItems.length > 0; else emptyCart">
+    <ng-container *ngIf="hasItems; else emptyCart">
       <table class="order-table">
         <thead>
           <tr>
@@ -16,9 +15,9 @@
           </tr>
         </thead>
         <tbody>
-          <tr *ngFor="let item of cart.cartItems">
+          <tr *ngFor="let item of cart!.cartItems">
             <td><img [src]="item.imageUrl" alt="{{ item.productName }}" class="product-thumbnail"></td>
-            <td>{{ item.productName }}</td>
+            <td>{{ item.productName }} ({{ item.weight }}g)</td>
             <td>NT$ {{ item.price | number:'1.0-0' }}</td>
             <td>{{ item.quantity }}</td>
             <td>NT$ {{ item.subtotal | number:'1.0-0' }}</td>
@@ -26,12 +25,11 @@
         </tbody>
       </table>
       <div class="total-amount-summary">
-        <h3>總金額: NT$ {{ cart.totalAmount | number:'1.0-0' }}</h3>
+        <h3>總金額: NT$ {{ cart!.totalAmount | number:'1.0-0' }}</h3>
       </div>
     </ng-container>
-    <!-- ng-template 必須放在 ng-container 之外，但緊鄰其後或在同一層級 -->
     <ng-template #emptyCart>
-      <p class="empty-cart-message">您的購物車是空的。</p>
+      <p class="empty-cart-message" *ngIf="cartLoaded">您的購物車是空的。</p>
     </ng-template>
   </div>
 
@@ -43,144 +41,90 @@
           <mat-form-field appearance="fill">
             <mat-label>選擇寄貨方式</mat-label>
             <mat-select formControlName="deliveryMethod">
-              <mat-option value="delivery">宅配到府</mat-option>
-              <mat-option value="pickup">超商門市</mat-option>
+              <mat-option value="HOME_DELIVERY">{{ deliveryLabels.HOME_DELIVERY }}</mat-option>
+              <mat-option value="STORE_PICKUP">{{ deliveryLabels.STORE_PICKUP }}</mat-option>
             </mat-select>
           </mat-form-field>
         </div>
 
-        <!-- 建議：將 deliveryMethod 的判斷改為從 formControl 獲取值，與 paymentMethod 保持一致 -->
-        <div *ngIf="checkoutForm.get('deliveryMethod')?.value === 'delivery'" formGroupName="deliveryDetails">
-          <h4>宅配到府</h4>
+        <h4>收件人資料</h4>
+        <ng-container formGroupName="recipient">
           <mat-form-field>
-            <input matInput placeholder="收貨人名稱" formControlName="recipientName" required>
-            <mat-error *ngIf="checkoutForm.get('deliveryDetails.recipientName')?.hasError('required') && checkoutForm.get('deliveryDetails.recipientName')?.touched">
-              收貨人名稱為必填
-            </mat-error>
+            <mat-label>收件人姓名</mat-label>
+            <input matInput formControlName="name" [attr.maxlength]="limits.name" autocomplete="name">
+            <mat-error *ngIf="recipient.name.hasError('required')">收件人姓名為必填</mat-error>
           </mat-form-field>
           <mat-form-field>
-            <input matInput placeholder="Email" formControlName="recipientEmail" required>
-            <mat-error *ngIf="checkoutForm.get('deliveryDetails.recipientEmail')?.hasError('required') && checkoutForm.get('deliveryDetails.recipientEmail')?.touched">
-              Email 為必填
-            </mat-error>
-            <mat-error *ngIf="checkoutForm.get('deliveryDetails.recipientEmail')?.hasError('email') && checkoutForm.get('deliveryDetails.recipientEmail')?.touched">
-              Email 格式不正確
-            </mat-error>
+            <mat-label>Email</mat-label>
+            <input matInput formControlName="email" type="email" [attr.maxlength]="limits.email" autocomplete="email">
+            <mat-error *ngIf="recipient.email.hasError('required')">Email 為必填</mat-error>
+            <mat-error *ngIf="recipient.email.hasError('email')">Email 格式不正確</mat-error>
           </mat-form-field>
           <mat-form-field>
-            <input matInput placeholder="手機" formControlName="recipientPhone" required>
-            <mat-error *ngIf="checkoutForm.get('deliveryDetails.recipientPhone')?.hasError('required') && checkoutForm.get('deliveryDetails.recipientPhone')?.touched">
-              手機為必填
-            </mat-error>
+            <mat-label>手機</mat-label>
+            <input matInput formControlName="phone" inputmode="numeric" maxlength="10" autocomplete="tel" placeholder="0912345678">
+            <mat-error *ngIf="recipient.phone.hasError('required')">手機為必填</mat-error>
+            <mat-error *ngIf="recipient.phone.hasError('pattern')">請輸入 09 開頭的 10 位數字，不含 - 或空白</mat-error>
           </mat-form-field>
-          <mat-form-field>
-            <input matInput placeholder="宅配地址" formControlName="deliveryAddress" required>
-            <mat-error *ngIf="checkoutForm.get('deliveryDetails.deliveryAddress')?.hasError('required') && checkoutForm.get('deliveryDetails.deliveryAddress')?.touched">
-              宅配地址為必填
-            </mat-error>
-          </mat-form-field>
-          <mat-form-field>
-            <textarea matInput placeholder="備註" formControlName="deliveryNotes"></textarea>
-          </mat-form-field>
-        </div>
+        </ng-container>
+
+        <mat-form-field *ngIf="isHomeDelivery; else pickupStoreSection">
+          <mat-label>宅配地址</mat-label>
+          <input matInput formControlName="deliveryAddress" [attr.maxlength]="limits.address" autocomplete="street-address">
+          <mat-error *ngIf="controls.deliveryAddress.hasError('required')">宅配地址為必填</mat-error>
+        </mat-form-field>
+
+        <ng-template #pickupStoreSection>
+          <div class="pickup-store">
+            <ng-container *ngIf="controls.pickupStore.value as store; else noStore">
+              <strong>{{ store.name }}</strong>
+              <div>{{ store.address }}</div>
+            </ng-container>
+            <ng-template #noStore><span>尚未選擇取貨門市</span></ng-template>
+            <button mat-stroked-button color="primary" type="button" (click)="openStoreSelection()">
+              {{ controls.pickupStore.value ? '更換門市' : '選擇門市' }}
+            </button>
+            <p class="field-error" *ngIf="controls.pickupStore.invalid && controls.pickupStore.touched">請選擇取貨門市</p>
+          </div>
+        </ng-template>
+
+        <mat-form-field>
+          <mat-label>備註 (選填)</mat-label>
+          <textarea matInput formControlName="notes" [attr.maxlength]="limits.notes"></textarea>
+        </mat-form-field>
       </div>
 
       <div class="payment-section">
         <div class="form-section">
           <h3>付款方式</h3>
-          <mat-form-field>
-            <mat-label>選擇付款方式</mat-label>
-            <!-- 建議：將 deliveryMethod 的判斷改為從 formControl 獲取值，與 paymentMethod 保持一致 -->
-            <mat-select formControlName="paymentMethod" [disabled]="checkoutForm.get('deliveryMethod')?.value === 'pickup'">
-              <mat-option value="atm">ATM轉帳</mat-option>
-              <mat-option value="creditCard">信用卡</mat-option>
-            </mat-select>
-          </mat-form-field>
+          <p class="payment-method">{{ paymentLabel }}</p>
         </div>
 
-        <!-- 建議：將 deliveryMethod 的判斷改為從 formControl 獲取值，與 paymentMethod 保持一致 -->
-        <div *ngIf="checkoutForm.get('paymentMethod')?.value === 'atm' && checkoutForm.get('deliveryMethod')?.value === 'delivery'" formGroupName="atmPayment">
-          <h4>ATM轉帳</h4>
-          <p>收款人帳號銀行: 013 (國泰世華)</p>
-          <p>收款人帳號: XXXXXXXX9876</p>
-          <p>收款人: 好神茶廠股份有限公司</p>
-          <mat-form-field>
-            <input matInput placeholder="付款人帳號銀行" formControlName="bank" required>
-            <mat-error *ngIf="checkoutForm.get('atmPayment.bank')?.hasError('required') && checkoutForm.get('atmPayment.bank')?.touched">
-              付款人帳號銀行為必填
-            </mat-error>
+        <ng-container *ngIf="isHomeDelivery; else pickupPayment">
+          <p>下單後請轉帳至以下帳戶：</p>
+          <p>收款銀行：{{ atm.bankCode }} ({{ atm.bankName }})</p>
+          <p>收款帳號：{{ atm.accountNumber }}</p>
+          <p>戶名：{{ atm.accountName }}</p>
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>轉出帳號後五碼</mat-label>
+            <input matInput formControlName="atmAccountLast5" inputmode="numeric" maxlength="5">
+            <mat-hint>供對帳使用，不需要提供完整帳號</mat-hint>
+            <mat-error *ngIf="controls.atmAccountLast5.hasError('required')">轉出帳號後五碼為必填</mat-error>
+            <mat-error *ngIf="controls.atmAccountLast5.hasError('pattern')">請輸入 5 位數字</mat-error>
           </mat-form-field>
-          <mat-form-field>
-            <input matInput placeholder="付款人帳號" formControlName="accountNumber" required>
-            <mat-error *ngIf="checkoutForm.get('atmPayment.accountNumber')?.hasError('required') && checkoutForm.get('atmPayment.accountNumber')?.touched">
-              付款人帳號為必填
-            </mat-error>
-          </mat-form-field>
-          <mat-form-field>
-            <input matInput placeholder="付款人名稱" formControlName="name" required>
-            <mat-error *ngIf="checkoutForm.get('atmPayment.name')?.hasError('required') && checkoutForm.get('atmPayment.name')?.touched">
-              付款人名稱為必填
-            </mat-error>
-          </mat-form-field>
-          <mat-form-field>
-            <input matInput placeholder="付款人Email" formControlName="email" required>
-            <mat-error *ngIf="checkoutForm.get('atmPayment.email')?.hasError('required') && checkoutForm.get('atmPayment.email')?.touched">
-              付款人Email 為必填
-            </mat-error>
-            <mat-error *ngIf="checkoutForm.get('atmPayment.email')?.hasError('email') && checkoutForm.get('atmPayment.email')?.touched">
-              Email 格式不正確
-            </mat-error>
-          </mat-form-field>
-          <mat-form-field>
-            <input matInput placeholder="付款人手機" formControlName="phone" required>
-            <mat-error *ngIf="checkoutForm.get('atmPayment.phone')?.hasError('required') && checkoutForm.get('atmPayment.phone')?.touched">
-              付款人手機為必填
-            </mat-error>
-          </mat-form-field>
-        </div>
+        </ng-container>
 
-        <!-- 建議：將 deliveryMethod 的判斷改為從 formControl 獲取值，與 paymentMethod 保持一致 -->
-        <div *ngIf="checkoutForm.get('paymentMethod')?.value === 'creditCard' && checkoutForm.get('deliveryMethod')?.value === 'delivery'" formGroupName="creditCardPayment">
-          <h4>信用卡付款</h4>
-          <mat-form-field>
-            <input matInput placeholder="付款人Email" formControlName="email" required>
-            <mat-error *ngIf="checkoutForm.get('creditCardPayment.email')?.hasError('required') && checkoutForm.get('creditCardPayment.email')?.touched">
-              付款人Email 為必填
-            </mat-error>
-            <mat-error *ngIf="checkoutForm.get('creditCardPayment.email')?.hasError('email') && checkoutForm.get('creditCardPayment.email')?.touched">
-              Email 格式不正確
-            </mat-error>
-          </mat-form-field>
-          <mat-form-field>
-            <input matInput placeholder="信用卡卡號" formControlName="cardNumber" required>
-            <mat-error *ngIf="checkoutForm.get('creditCardPayment.cardNumber')?.hasError('required') && checkoutForm.get('creditCardPayment.cardNumber')?.touched">
-              信用卡卡號為必填
-            </mat-error>
-          </mat-form-field>
-          <mat-form-field>
-            <input matInput placeholder="信用卡到期年月 (MM/YY)" formControlName="cardExpiry" required>
-            <mat-error *ngIf="checkoutForm.get('creditCardPayment.cardExpiry')?.hasError('required') && checkoutForm.get('creditCardPayment.cardExpiry')?.touched">
-              信用卡到期年月為必填
-            </mat-error>
-          </mat-form-field>
-          <mat-form-field>
-            <input matInput placeholder="信用卡安全碼 (CVC)" formControlName="cardCvc" required>
-            <mat-error *ngIf="checkoutForm.get('creditCardPayment.cardCvc')?.hasError('required') && checkoutForm.get('creditCardPayment.cardCvc')?.touched">
-              信用卡安全碼為必填
-            </mat-error>
-          </mat-form-field>
-        </div>
-
-        <!-- 建議：將 deliveryMethod 的判斷改為從 formControl 獲取值 -->
-        <div *ngIf="checkoutForm.get('deliveryMethod')?.value === 'pickup'">
-          <p>請於到貨後3日內到該門市付款取貨。</p>
-        </div>
+        <ng-template #pickupPayment>
+          <p>請於商品到店後 {{ pickupPaymentDays }} 日內至取貨門市付款取貨。</p>
+        </ng-template>
       </div>
     </div>
 
     <div class="actions">
-      <button mat-button routerLink="/cart">回到購物車</button>
-      <button mat-raised-button color="primary" type="submit">送出訂單</button>
+      <button mat-button type="button" routerLink="/cart">回到購物車</button>
+      <button mat-raised-button color="primary" type="submit" [disabled]="submitting || !hasItems">
+        {{ submitting ? '送出中…' : '送出訂單' }}
+      </button>
     </div>
   </form>
 </div>

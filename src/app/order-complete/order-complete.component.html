@@ -1,0 +1,60 @@
+<div class="order-complete">
+  <mat-spinner *ngIf="loading" diameter="40"></mat-spinner>
+
+  <p class="error" *ngIf="!loading && errorMessage">{{ errorMessage }}</p>
+
+  <ng-container *ngIf="order as o">
+    <h2>訂單已成立，感謝您的訂購！</h2>
+    <p class="order-number">訂單編號：<strong>{{ o.orderNumber }}</strong></p>
+
+    <section class="panel">
+      <h3>付款說明</h3>
+      <ng-container *ngIf="o.paymentMethod === 'ATM_TRANSFER'; else pickupPay">
+        <p>請轉帳 <strong>NT$ {{ o.totalAmount | number:'1.0-0' }}</strong> 至以下帳戶，我們確認入帳後會盡快出貨：</p>
+        <p>收款銀行：{{ atm.bankCode }} ({{ atm.bankName }})</p>
+        <p>收款帳號：{{ atm.accountNumber }}</p>
+        <p>戶名：{{ atm.accountName }}</p>
+        <p>您登記的轉出帳號後五碼：{{ o.atmAccountLast5 }}</p>
+      </ng-container>
+      <ng-template #pickupPay>
+        <p>商品到店後，請於 {{ pickupPaymentDays }} 日內至
+          <strong>{{ o.pickupStoreName }}</strong> 付款 NT$ {{ o.totalAmount | number:'1.0-0' }} 並取貨。</p>
+      </ng-template>
+    </section>
+
+    <section class="panel">
+      <h3>訂單資訊</h3>
+      <p>下單時間：{{ o.createdDate | date:'yyyy/MM/dd HH:mm' }}</p>
+      <p>訂單狀態：{{ statusLabels[o.status] }}</p>
+      <p>寄貨方式：{{ deliveryLabels[o.deliveryMethod] }}</p>
+      <p>付款方式：{{ paymentLabels[o.paymentMethod] }}</p>
+      <p>收件人：{{ o.recipientName }} / {{ o.recipientPhone }} / {{ o.recipientEmail }}</p>
+      <p *ngIf="o.deliveryAddress">宅配地址：{{ o.deliveryAddress }}</p>
+      <p *ngIf="o.pickupStoreName">取貨門市：{{ o.pickupStoreName }} ({{ o.pickupStoreAddress }})</p>
+      <p *ngIf="o.notes">備註：{{ o.notes }}</p>
+    </section>
+
+    <section class="panel">
+      <h3>商品明細</h3>
+      <table>
+        <thead>
+          <tr><th>名稱</th><th>單價</th><th>數量</th><th>小計</th></tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of o.items">
+            <td>{{ item.productName }} ({{ item.weight }}g)</td>
+            <td>NT$ {{ item.unitPrice | number:'1.0-0' }}</td>
+            <td>{{ item.quantity }}</td>
+            <td>NT$ {{ item.subtotal | number:'1.0-0' }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="total">總金額：NT$ {{ o.totalAmount | number:'1.0-0' }}</p>
+    </section>
+  </ng-container>
+
+  <div class="actions" *ngIf="!loading">
+    <button mat-raised-button color="primary" routerLink="/products">繼續購物</button>
+    <button mat-button routerLink="/">回首頁</button>
+  </div>
+</div>
