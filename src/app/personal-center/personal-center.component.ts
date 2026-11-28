@@ -31,6 +31,7 @@ export class PersonalCenterComponent implements OnInit {
         this.userProfile = data;
         this.profileLoaded = true;
         this.authService.setProfileCompleted(!!data.isProfileCompleted);
+        this.authService.setRole(data.role); // 例如剛被設為管理員，不必重新登入即可看到後台入口
         // Format birth date for input type="date"
         if (this.userProfile.birth) {
           this.userProfile.birth = this.formatDateForInput(this.userProfile.birth);

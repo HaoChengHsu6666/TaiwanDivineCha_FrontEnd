@@ -11,6 +11,9 @@
       <h3>付款說明</h3>
       <ng-container *ngIf="o.paymentMethod === 'ATM_TRANSFER'; else pickupPay">
         <p>請轉帳 <strong>NT$ {{ o.totalAmount | number:'1.0-0' }}</strong> 至以下帳戶，我們確認入帳後會盡快出貨：</p>
+        <p class="deadline" *ngIf="o.paymentDeadline">
+          付款期限：<strong>{{ o.paymentDeadline | date:'yyyy/MM/dd HH:mm' }}</strong>，逾期未付款的訂單將自動取消。
+        </p>
         <p>收款銀行：{{ atm.bankCode }} ({{ atm.bankName }})</p>
         <p>收款帳號：{{ atm.accountNumber }}</p>
         <p>戶名：{{ atm.accountName }}</p>
@@ -55,6 +58,7 @@
 
   <div class="actions" *ngIf="!loading">
     <button mat-raised-button color="primary" routerLink="/products">繼續購物</button>
+    <button mat-stroked-button routerLink="/my-orders">查看我的訂單</button>
     <button mat-button routerLink="/">回首頁</button>
   </div>
 </div>

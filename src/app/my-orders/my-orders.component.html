@@ -1,0 +1,46 @@
+<div class="my-orders">
+  <h2>我的訂單</h2>
+
+  <mat-spinner *ngIf="loading" diameter="40"></mat-spinner>
+  <p class="error" *ngIf="errorMessage">{{ errorMessage }}</p>
+
+  <div class="empty" *ngIf="!loading && !errorMessage && orders.length === 0">
+    <p>目前還沒有訂單。</p>
+    <button mat-raised-button color="primary" routerLink="/products">去逛逛</button>
+  </div>
+
+  <section class="order" *ngFor="let o of orders">
+    <div class="order-head">
+      <div>
+        <strong>{{ o.orderNumber }}</strong>
+        <span class="date">{{ o.createdDate | date:'yyyy/MM/dd HH:mm' }}</span>
+      </div>
+      <span class="status" [ngClass]="'status-' + o.status">{{ statusLabels[o.status] }}</span>
+    </div>
+
+    <p>{{ deliveryLabels[o.deliveryMethod] }} / {{ paymentLabels[o.paymentMethod] }}，
+      總金額 <strong>NT$ {{ o.totalAmount | number:'1.0-0' }}</strong></p>
+    <p class="notice" *ngIf="o.paymentDeadline">
+      請於 {{ o.paymentDeadline | date:'yyyy/MM/dd HH:mm' }} 前完成轉帳，逾期未付款將自動取消。
+    </p>
+    <p *ngIf="o.trackingNumber">物流單號：{{ o.trackingNumber }}</p>
+    <p class="notice" *ngIf="o.cancelReason">取消原因：{{ o.cancelReason }}</p>
+
+    <button mat-button type="button" (click)="toggle(o.orderNumber)">
+      {{ isExpanded(o.orderNumber) ? '收合明細' : '查看明細' }}
+    </button>
+
+    <div *ngIf="isExpanded(o.orderNumber)">
+      <p>收件人：{{ o.recipientName }} / {{ o.recipientPhone }}</p>
+      <p *ngIf="o.deliveryAddress">宅配地址：{{ o.deliveryAddress }}</p>
+      <p *ngIf="o.pickupStoreName">取貨門市：{{ o.pickupStoreName }} ({{ o.pickupStoreAddress }})</p>
+      <table>
+        <tr *ngFor="let item of o.items">
+          <td>{{ item.productName }} ({{ item.weight }}g)</td>
+          <td>NT$ {{ item.unitPrice | number:'1.0-0' }} × {{ item.quantity }}</td>
+          <td>NT$ {{ item.subtotal | number:'1.0-0' }}</td>
+        </tr>
+      </table>
+    </div>
+  </section>
+</div>

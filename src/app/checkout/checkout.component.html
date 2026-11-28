@@ -105,6 +105,7 @@
           <p>收款銀行：{{ atm.bankCode }} ({{ atm.bankName }})</p>
           <p>收款帳號：{{ atm.accountNumber }}</p>
           <p>戶名：{{ atm.accountName }}</p>
+          <p>付款期限會顯示在訂單完成頁，逾期未付款的訂單將自動取消。</p>
           <mat-form-field subscriptSizing="dynamic">
             <mat-label>轉出帳號後五碼</mat-label>
             <input matInput formControlName="atmAccountLast5" inputmode="numeric" maxlength="5">

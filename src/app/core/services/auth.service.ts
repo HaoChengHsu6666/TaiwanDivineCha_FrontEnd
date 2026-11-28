@@ -8,6 +8,7 @@ import { environment } from '../../../environments/environment';
 interface AuthResponse {
   token: string; // 後端回傳的 JWT Token
   isProfileCompleted: boolean; // 是否已填寫姓名；false 時登入後導向個人中心
+  role?: string; // 'USER' | 'ADMIN'：只用來決定是否顯示後台入口，實際權限由後端判斷
 }
 
 // 定義註冊成功的介面，後端可能只返回一個訊息
@@ -85,6 +86,7 @@ export class AuthService {
         if (response && response.token) {
           localStorage.setItem('token', response.token);
           this.setProfileCompleted(response.isProfileCompleted === true);
+          this.setRole(response.role);
         }
       }),
       catchError(this.handleError)
@@ -161,10 +163,27 @@ export class AuthService {
     return isCompleted === 'true';
   }
 
+  /**
+   * 記住角色，只用於畫面 (例如選單是否顯示「後台管理」)。
+   * 真正的權限每次請求都由後端依資料庫判斷；AdminGuard 也會向後端重新確認。
+   */
+  setRole(role: string | null | undefined): void {
+    if (role) {
+      localStorage.setItem('role', role);
+    } else {
+      localStorage.removeItem('role');
+    }
+  }
+
+  isAdmin(): boolean {
+    return this.isLoggedIn() && localStorage.getItem('role') === 'ADMIN';
+  }
+
   // 登出
   logout(): void {
     localStorage.removeItem('token');
     localStorage.removeItem('isProfileCompleted');
+    localStorage.removeItem('role');
     localStorage.removeItem('currentUser'); // 保留移除 currentUser，以防舊資料殘留
     // 您可能還需要導航到登入頁面或主頁
   }

@@ -1,0 +1,33 @@
+import { NgModule } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { ReactiveFormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { AdminRoutingModule } from './admin-routing.module';
+import { AdminOrderListComponent } from './admin-order-list/admin-order-list.component';
+import { AdminOrderDetailComponent } from './admin-order-detail/admin-order-detail.component';
+
+/**
+ * 後台 (惰性載入於 /admin，路由由 AdminGuard 保護)。一般使用者不會下載這個模組的程式碼。
+ * 不可匯入 AppModule。
+ */
+@NgModule({
+  declarations: [
+    AdminOrderListComponent,
+    AdminOrderDetailComponent,
+  ],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    AdminRoutingModule,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    MatProgressSpinnerModule,
+  ]
+})
+export class AdminModule { }

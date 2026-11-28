@@ -39,7 +39,11 @@
     <button mat-icon-button *ngIf="authService.isLoggedIn()" [matMenuTriggerFor]="userMenu"> <mat-icon>person</mat-icon>
     </button>
     <mat-menu #userMenu="matMenu">
-      <button mat-menu-item routerLink="/personal-center">個人中心</button> <button mat-menu-item (click)="logout()">登出</button>
+      <button mat-menu-item routerLink="/personal-center">個人中心</button>
+      <button mat-menu-item routerLink="/my-orders">我的訂單</button>
+      <!-- 只影響是否顯示入口；後台頁面由 AdminGuard 與後端 /api/admin/** 權限把關 -->
+      <button mat-menu-item *ngIf="authService.isAdmin()" routerLink="/admin/orders">後台管理</button>
+      <button mat-menu-item (click)="logout()">登出</button>
     </mat-menu>
   </div>
 </mat-toolbar>

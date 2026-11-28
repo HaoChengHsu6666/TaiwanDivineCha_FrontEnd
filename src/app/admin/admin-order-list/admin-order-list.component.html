@@ -1,0 +1,77 @@
+<div class="admin-orders">
+  <h2>訂單管理</h2>
+
+  <form class="filters" [formGroup]="filterForm" (ngSubmit)="search()">
+    <mat-form-field>
+      <mat-label>狀態</mat-label>
+      <mat-select formControlName="status">
+        <mat-option value="">全部</mat-option>
+        <mat-option *ngFor="let s of statusOptions" [value]="s">{{ statusLabels[s] }}</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>寄貨方式</mat-label>
+      <mat-select formControlName="deliveryMethod">
+        <mat-option value="">全部</mat-option>
+        <mat-option *ngFor="let d of deliveryOptions" [value]="d">{{ deliveryLabels[d] }}</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field class="keyword">
+      <mat-label>訂單編號 / 收件人 / 手機</mat-label>
+      <input matInput formControlName="q">
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>下單日期 (起)</mat-label>
+      <input matInput type="date" formControlName="from">
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>下單日期 (迄)</mat-label>
+      <input matInput type="date" formControlName="to">
+    </mat-form-field>
+    <div class="filter-actions">
+      <button mat-raised-button color="primary" type="submit">搜尋</button>
+      <button mat-button type="button" (click)="clear()">清除</button>
+    </div>
+  </form>
+
+  <mat-spinner *ngIf="loading" diameter="40"></mat-spinner>
+  <p class="error" *ngIf="errorMessage">{{ errorMessage }}</p>
+
+  <ng-container *ngIf="!loading && result">
+    <p class="summary">共 {{ result.totalElements }} 筆</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>訂單編號</th><th>下單時間</th><th>收件人</th><th>寄貨 / 付款</th>
+            <th>金額</th><th>後五碼</th><th>狀態</th><th>物流單號</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let o of result.content">
+            <td><a [routerLink]="['/admin/orders', o.orderNumber]">{{ o.orderNumber }}</a></td>
+            <td>{{ o.createdDate | date:'yyyy/MM/dd HH:mm' }}</td>
+            <td>{{ o.recipientName }}<br><small>{{ o.recipientPhone }}</small></td>
+            <td>{{ deliveryLabels[o.deliveryMethod] }}<br><small>{{ paymentLabels[o.paymentMethod] }}</small></td>
+            <td>NT$ {{ o.totalAmount | number:'1.0-0' }}</td>
+            <td>{{ o.atmAccountLast5 || '—' }}</td>
+            <td>
+              {{ statusLabels[o.status] }}
+              <span class="overdue" *ngIf="isOverdue(o)">已逾期</span>
+            </td>
+            <td>{{ o.trackingNumber || '—' }}</td>
+          </tr>
+          <tr *ngIf="result.content.length === 0">
+            <td colspan="8" class="empty">沒有符合條件的訂單</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pager" *ngIf="result.totalPages > 1">
+      <button mat-button type="button" [disabled]="result.page === 0" (click)="goToPage(result.page - 1)">上一頁</button>
+      <span>第 {{ result.page + 1 }} / {{ result.totalPages }} 頁</span>
+      <button mat-button type="button" [disabled]="result.page + 1 >= result.totalPages" (click)="goToPage(result.page + 1)">下一頁</button>
+    </div>
+  </ng-container>
+</div>

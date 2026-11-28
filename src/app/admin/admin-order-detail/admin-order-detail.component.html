@@ -1,0 +1,96 @@
+<div class="admin-order">
+  <button mat-button type="button" (click)="back()">← 回訂單列表</button>
+
+  <mat-spinner *ngIf="loading && !detail" diameter="40"></mat-spinner>
+  <p class="error" *ngIf="errorMessage && !detail">{{ errorMessage }}</p>
+
+  <ng-container *ngIf="detail as d">
+    <h2>訂單 {{ d.order.orderNumber }}
+      <span class="status">{{ statusLabels[d.order.status] }}</span>
+    </h2>
+
+    <div class="grid">
+      <section class="panel">
+        <h3>訂單資訊</h3>
+        <p>下單時間：{{ d.order.createdDate | date:'yyyy/MM/dd HH:mm' }}</p>
+        <p>會員：{{ d.memberName || '(未填姓名)' }} / {{ d.memberEmail }}</p>
+        <p>收件人：{{ d.order.recipientName }} / {{ d.order.recipientPhone }} / {{ d.order.recipientEmail }}</p>
+        <p>寄貨方式：{{ deliveryLabels[d.order.deliveryMethod] }}</p>
+        <p *ngIf="d.order.deliveryAddress">宅配地址：{{ d.order.deliveryAddress }}</p>
+        <p *ngIf="d.order.pickupStoreName">取貨門市：{{ d.order.pickupStoreName }} ({{ d.order.pickupStoreAddress }})</p>
+        <p *ngIf="d.order.notes">顧客備註：{{ d.order.notes }}</p>
+      </section>
+
+      <section class="panel">
+        <h3>付款與物流</h3>
+        <p>付款方式：{{ paymentLabels[d.order.paymentMethod] }}</p>
+        <p>總金額：<strong>NT$ {{ d.order.totalAmount | number:'1.0-0' }}</strong></p>
+        <p *ngIf="d.order.atmAccountLast5">轉出帳號後五碼：<strong>{{ d.order.atmAccountLast5 }}</strong></p>
+        <p *ngIf="d.order.paymentDeadline">付款期限：{{ d.order.paymentDeadline | date:'yyyy/MM/dd HH:mm' }}</p>
+        <p *ngIf="d.order.paidAt">付款時間：{{ d.order.paidAt | date:'yyyy/MM/dd HH:mm' }}</p>
+        <p *ngIf="d.order.trackingNumber">物流單號：{{ d.order.trackingNumber }}</p>
+        <p *ngIf="d.order.shippedAt">出貨時間：{{ d.order.shippedAt | date:'yyyy/MM/dd HH:mm' }}</p>
+        <p *ngIf="d.order.completedAt">完成時間：{{ d.order.completedAt | date:'yyyy/MM/dd HH:mm' }}</p>
+        <p *ngIf="d.order.cancelledAt">取消時間：{{ d.order.cancelledAt | date:'yyyy/MM/dd HH:mm' }}</p>
+        <p *ngIf="d.order.cancelReason">取消原因：{{ d.order.cancelReason }}</p>
+      </section>
+    </div>
+
+    <section class="panel" *ngIf="d.allowedActions.length > 0">
+      <h3>處理訂單</h3>
+      <form [formGroup]="actionForm">
+        <mat-form-field *ngIf="can('SHIP')">
+          <mat-label>物流單號 (出貨必填)</mat-label>
+          <input matInput formControlName="trackingNumber" maxlength="50">
+        </mat-form-field>
+        <mat-form-field class="note">
+          <mat-label>{{ can('CANCEL') ? '備註 / 取消原因 (取消必填，會顯示給顧客)' : '備註 (選填，記在異動紀錄)' }}</mat-label>
+          <textarea matInput formControlName="note" maxlength="200"></textarea>
+        </mat-form-field>
+      </form>
+
+      <p class="warn" *ngIf="confirmingCancel">
+        確定要取消這筆訂單嗎？庫存會加回，且無法復原。
+        <ng-container *ngIf="d.order.status === 'PAID'">此訂單已付款，取消後請另行退款給顧客。</ng-container>
+      </p>
+
+      <div class="actions">
+        <ng-container *ngFor="let action of d.allowedActions">
+          <button *ngIf="action !== 'CANCEL'" mat-raised-button color="primary" type="button"
+                  [disabled]="working || confirmingCancel" (click)="run(action)">
+            {{ actionLabels[action] }}
+          </button>
+        </ng-container>
+        <ng-container *ngIf="can('CANCEL')">
+          <button mat-stroked-button color="warn" type="button" [disabled]="working" (click)="run('CANCEL')">
+            {{ confirmingCancel ? '確認取消訂單' : actionLabels.CANCEL }}
+          </button>
+          <button *ngIf="confirmingCancel" mat-button type="button" (click)="confirmingCancel = false">返回</button>
+        </ng-container>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h3>商品明細</h3>
+      <table>
+        <tr *ngFor="let item of d.order.items">
+          <td>{{ item.productName }} ({{ item.weight }}g)</td>
+          <td>NT$ {{ item.unitPrice | number:'1.0-0' }} × {{ item.quantity }}</td>
+          <td>NT$ {{ item.subtotal | number:'1.0-0' }}</td>
+        </tr>
+      </table>
+    </section>
+
+    <section class="panel">
+      <h3>異動紀錄</h3>
+      <table>
+        <tr *ngFor="let h of d.history">
+          <td>{{ h.createdDate | date:'yyyy/MM/dd HH:mm' }}</td>
+          <td>{{ h.fromStatus ? statusLabels[h.fromStatus] + ' → ' : '' }}{{ statusLabels[h.toStatus] }}</td>
+          <td>{{ actorLabels[h.actorType] }}<span *ngIf="h.actorEmail"> ({{ h.actorEmail }})</span></td>
+          <td>{{ h.note || '' }}</td>
+        </tr>
+      </table>
+    </section>
+  </ng-container>
+</div>

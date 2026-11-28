@@ -5,6 +5,9 @@
 export type DeliveryMethod = 'HOME_DELIVERY' | 'STORE_PICKUP';
 export type PaymentMethod = 'ATM_TRANSFER' | 'PAY_AT_PICKUP';
 export type OrderStatus = 'PENDING_PAYMENT' | 'PAID' | 'SHIPPED' | 'COMPLETED' | 'CANCELLED';
+/** 後台可執行的狀態操作 (後端 constant/OrderAction；可執行與否由後端 allowedActions 決定)。 */
+export type OrderAction = 'MARK_PAID' | 'SHIP' | 'COMPLETE' | 'CANCEL';
+export type OrderActorType = 'CUSTOMER' | 'ADMIN' | 'SYSTEM';
 
 export const DELIVERY_METHOD_LABELS: Record<DeliveryMethod, string> = {
   HOME_DELIVERY: '宅配到府',
@@ -22,6 +25,19 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   SHIPPED: '已出貨',
   COMPLETED: '已完成',
   CANCELLED: '已取消',
+};
+
+export const ORDER_ACTION_LABELS: Record<OrderAction, string> = {
+  MARK_PAID: '標記已付款',
+  SHIP: '出貨',
+  COMPLETE: '完成訂單',
+  CANCEL: '取消訂單',
+};
+
+export const ORDER_ACTOR_LABELS: Record<OrderActorType, string> = {
+  CUSTOMER: '顧客',
+  ADMIN: '管理員',
+  SYSTEM: '系統',
 };
 
 /** 超商門市 (StoreSelectionModalComponent 回傳)。 */
@@ -70,6 +86,77 @@ export interface Order {
   notes: string | null;
   atmAccountLast5: string | null;
   totalAmount: number;
+  trackingNumber: string | null;
+  /** 取消原因 (例如「逾期未付款，系統自動取消。」)。 */
+  cancelReason: string | null;
+  /** 待付款的 ATM 訂單才有；逾期未付款會被系統自動取消。 */
+  paymentDeadline: string | null;
   createdDate: string;
+  paidAt: string | null;
+  shippedAt: string | null;
+  completedAt: string | null;
+  cancelledAt: string | null;
   items: OrderItem[];
+}
+
+// ---- 後台 (/api/admin/orders，僅 ADMIN) ----
+
+/** 後端 dto/PageResponse：page 從 0 開始。 */
+export interface PageResponse<T> {
+  content: T[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+}
+
+export interface AdminOrderSummary {
+  orderNumber: string;
+  createdDate: string;
+  status: OrderStatus;
+  deliveryMethod: DeliveryMethod;
+  paymentMethod: PaymentMethod;
+  recipientName: string;
+  recipientPhone: string;
+  totalAmount: number;
+  atmAccountLast5: string | null;
+  paymentDeadline: string | null;
+  trackingNumber: string | null;
+}
+
+export interface OrderStatusHistory {
+  fromStatus: OrderStatus | null;
+  toStatus: OrderStatus;
+  actorType: OrderActorType;
+  actorEmail: string | null;
+  note: string | null;
+  createdDate: string;
+}
+
+export interface AdminOrderDetail {
+  order: Order;
+  memberId: number;
+  memberEmail: string;
+  memberName: string | null;
+  history: OrderStatusHistory[];
+  allowedActions: OrderAction[];
+}
+
+export interface AdminOrderSearch {
+  status?: OrderStatus | '';
+  deliveryMethod?: DeliveryMethod | '';
+  q?: string;
+  /** yyyy-MM-dd */
+  from?: string;
+  to?: string;
+  page?: number;
+  size?: number;
+}
+
+export interface OrderActionRequest {
+  action: OrderAction;
+  /** 出貨必填 */
+  trackingNumber?: string;
+  /** 取消必填 (取消原因會顯示給顧客)；其他操作選填，記在異動紀錄 */
+  note?: string;
 }

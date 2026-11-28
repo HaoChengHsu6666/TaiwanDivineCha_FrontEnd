@@ -1,0 +1,58 @@
+.admin-orders {
+  max-width: 1200px;
+  margin: 20px auto;
+  padding: 0 16px;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  align-items: center;
+
+  mat-form-field { width: 160px; }
+  .keyword { width: 220px; }
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+
+  th,
+  td {
+    padding: 8px;
+    text-align: left;
+    border-bottom: 1px solid #e0e0e0;
+    white-space: nowrap;
+  }
+
+  th { background: #f5f5f5; }
+  small { color: #777; }
+}
+
+.overdue {
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: #ffebee;
+  color: #c62828;
+  font-size: 0.8em;
+}
+
+.empty { text-align: center; color: #777; }
+.error { color: #c62828; }
+
+.pager {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0;
+}
+
+mat-spinner { margin: 40px auto; }
