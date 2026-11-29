@@ -31,131 +31,14 @@
   justify-content: flex-end; /* 修改這裡 */
 }
 
-.logo {
-  display: flex;
-  align-items: center;
-  font-size: 24px;
-  font-weight: bold;
-  .logo-img {
-    height: 50px; // 調整 Logo 圖片大小
-    margin-right: 10px;
-  }
+/* 未使用的 .logo / .nav-links / .icon-links / .main-footer 等規則已移除 (模板中沒有這些類別)，以符合元件樣式預算 */
+
+.welcome-message {
+  font-size: 16px;
+  color: black;
+  margin-right: 16px;
+  align-self: center;
 }
-
-.spacer {
-  color: bl;
-  flex: 1 1 auto; // 將內容推開
-}
-
-.nav-links {
-  display: flex;
-  gap: 30px; // 連結之間的間距
-  a {
-    color: #fff;
-    text-decoration: none;
-    font-size: 18px;
-    transition: color 0.3s ease;
-    &:hover {
-      color: #ffe0b2; // 懸停效果 (淺橙色)
-    }
-  }
-}
-
-.icon-links {
-  button {
-    color: #fff;
-    mat-icon {
-      font-size: 28px; // 圖示大小
-      width: 28px;
-      height: 28px;
-    }
-    &:hover {
-      color: #ffe0b2; // 懸停效果
-    }
-  }
-}
-
-.main-footer {
-  background-color: #1a1a1a; // 深色頁腳背景
-  color: #ccc;
-  padding: 50px 50px 20px;
-  margin-top: 50px; // 確保與上方內容有間距
-  // 稍後會在這裡添加詳細的 Grid 佈局樣式
-
-  .footer-content {
-    display: flex;
-    justify-content: space-between;
-    gap: 40px;
-    max-width: 1200px;
-    margin: 0 auto 40px;
-    flex-wrap: wrap;
-
-    .footer-section {
-      flex: 1;
-      min-width: 220px;
-      h3 {
-        color: #fff;
-        font-size: 18px;
-        margin-bottom: 20px;
-        white-space: nowrap;
-      }
-      p, ul {
-        margin: 0;
-        padding: 0;
-        list-style: none;
-      }
-      ul li {
-        margin-bottom: 8px;
-      }
-      a {
-        color: #ccc;
-        text-decoration: none;
-        &:hover {
-          color: #fff;
-        }
-      }
-      .payment-icons img {
-        height: 25px;
-        margin-right: 10px;
-        margin-top: 15px;
-      }
-    }
-  }
-
-  .footer-bottom {
-    border-top: 1px solid #333;
-    padding-top: 20px;
-    text-align: center;
-    color: #888;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-
-    p {
-      margin: 0;
-    }
-
-    .social-icons {
-      display: flex;
-      gap: 15px;
-      img {
-        height: 25px;
-        filter: brightness(0.8);
-        &:hover {
-          filter: brightness(1);
-        }
-      }
-    }
-  }
-}
-
-  .welcome-message {
-    font-size: 16px;
-    color: black;
-    margin-right: 16px;
-    align-self: center;
-  }
 
 
 .search-overlay {
@@ -258,14 +141,6 @@
   }
 }
 
-.search-results {
-  margin-top: 20px;
-  max-height: 400px;
-  overflow-y: auto;
-  border-top: 1px solid #eee;
-  padding-top: 10px;
-}
-
 // 搜尋結果項目樣式調整，確保在深色背景下可讀
 .search-results {
   margin-top: 20px;
@@ -288,9 +163,6 @@
     .search-result-info {
       h4 {
         color: #fff; // **產品名稱顏色**
-      }
-      .search-result-price {
-        color: #ffcc00; // **價格顏色可以亮一點**
       }
     }
   }
@@ -318,14 +190,7 @@
     width: 22px;
     height: 22px;
   }
-  .search-result-image {
-    width: 50px;
-    height: 50px;
-  }
   .search-result-info h4 {
     font-size: 15px;
-  }
-  .search-result-info .search-result-price {
-    font-size: 13px;
   }
 }

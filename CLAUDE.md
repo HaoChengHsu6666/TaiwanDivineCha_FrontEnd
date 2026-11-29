@@ -9,14 +9,17 @@ Angular 17 (NgModule-based, **not** standalone) storefront for a Taiwanese tea b
 ## Commands
 
 - `npm start` (`ng serve`) — dev server at http://localhost:4200, proxies `/api` → `http://localhost:8080` via `proxy.conf.json`
-- `npm run build` — production build (default config) to `dist/taiwan-divine-cha`; budgets: 500kb warn / 1mb error initial, 2kb warn / 4kb error per component stylesheet. **Currently fails on budgets:** the initial bundle is about 1.08 MB and `layout.component.scss` is 4.4 kB. This predates the checkout work and is tracked under P3 (lazy modules, assets).
+- `npm run build` — production build (default config) to `dist/taiwan-divine-cha`. It swaps in `environment.prod.ts` (`fileReplacements`). Budgets: 500kb warn / 1mb error initial, 2kb warn / 4kb error per component stylesheet. The initial bundle is about 995 kB, **just under the 1 MB error**, so watch what you add to `AppModule`.
+  - **Don't** import `BrowserAnimationsModule`. `provideAnimationsAsync()` lazy-loads the animation engine, and the eager module would add about 65 kB back.
+  - Material modules used only by lazy modules (Card, Tabs → `AuthModule`; List → the store picker) aren't imported in `AppModule`.
+  - The remaining warnings are the 500 kB soft limit and a few component stylesheets over 2 kB.
 - `npm run watch` — dev build in watch mode
 - `npm test` — Karma/Jasmine. There are currently **no spec files**, and schematics in `angular.json` set `skipTests: true`, so `ng generate` won't create them.
 - Generated components default to `standalone: false` and `scss`; declare new components in the relevant NgModule.
 
 ## Architecture
 
-- **Modules**: `AppModule` eagerly declares almost all page components (home, product list/detail/options, brand story, FAQ, checkout, order complete, personal center, contact us, store-selection modal) and imports Material modules directly. `ShoppingCartModule` is eagerly imported. `AuthModule` is **lazy-loaded** at `/auth`, and `AdminModule` at `/admin` (behind `AdminGuard`). Neither may be imported into `AppModule`.
+- **Modules**: `AppModule` eagerly declares almost all page components (home, product list/detail/options, brand story, FAQ, checkout, order complete, personal center, contact us, and imports Material modules directly. `StoreSelectionModalComponent` is **standalone** and loaded on demand by checkout (`import()`), so `MatList` stays out of the initial bundle; don't add it back to `AppModule`. `ShoppingCartModule` is eagerly imported. `AuthModule` is **lazy-loaded** at `/auth`, and `AdminModule` at `/admin` (behind `AdminGuard`). Neither may be imported into `AppModule`.
 - **Layout**: `AppComponent` renders only `<app-layout>`; `LayoutComponent` holds the header/nav, product search overlay, and opens `AuthModalComponent` (login/register tabs, via `MatDialog` with `data.selectedTabIndex`). Login and registration happen in this modal; there is no `/auth/login` route, even though guards redirect to it (it hits the `**` → `''` fallback).
 - **Routing** (`app-routing.module.ts`): `checkout`, `order-complete/:orderNumber`, `my-orders`, `personal-center`, `contact-us` are protected by `AuthGuard`. `/admin` (→ `admin/orders`, `admin/orders/:orderNumber`) is protected by `core/guards/admin.guard.ts`, which re-checks `role` through `GET /api/auth/profile`. Auth routes: `forgot-password`, `reset-password/:token`, `registration-success`.
 - **Auth flow**:
@@ -50,9 +53,11 @@ Angular 17 (NgModule-based, **not** standalone) storefront for a Taiwanese tea b
 - **Two `AuthGuard` classes exist**: `core/guards/auth.guard.ts` (used by routing; checks the token, then calls backend `POST /auth/validate-token`, which really validates the JWT) and `core/services/auth.guard.ts` (local token check only, unused). Import the one from `core/guards`.
 - **Services** (`core/services`, all `providedIn: 'root'`):
   - `AuthService` builds URLs from `environment.apiUrl` (`/api` in dev, so it goes through the proxy).
-  - `OrderService` and `AdminOrderService` also use `environment.apiUrl`.
-  - `CartService` and `UserService` hardcode `http://localhost:8080/api/...` and bypass the proxy and environment. Prefer `environment.apiUrl` for new or edited code.
+  - **Every** service (`Order`, `AdminOrder`, `Product`, `AdminProduct`, `Cart`, `User`) builds URLs from `environment.apiUrl`. Never hardcode `http://localhost:8080`.
   - `ProductService` calls the public `GET /api/products` (`environment.apiUrl`). It only returns active products, and `getProductById` maps a 404 (unknown or delisted) to `undefined`. The old hardcoded mock data is gone; the catalog lives in the database (seed: backend `sql/product.sql`).
   - `AdminProductService` calls `/api/admin/products` (ADMIN only).
 - **Backend security expectations**: public (no JWT) endpoints are login, register, captcha, check-email, forgot-password, reset-password, validate-reset-token, `/api/contactUs`, and product GETs. Everything else returns **401** without a valid `Authorization` header, and **403** when logged in without the required role. Login failures return `{message}`: 401 for a wrong captcha or credentials, 403 for an unverified email. Backend CORS only allows the backend's configured `FRONTEND_URL` (default `http://localhost:4200`), which matters for the services that bypass the proxy.
-- **Environments**: `angular.json` has **no `fileReplacements`**, so `environment.prod.ts` (placeholder `https://api.yourdomain.com/api`) is never swapped in. Production builds still use `environment.ts`.
+- **Environments**: the production configuration in `angular.json` replaces `environment.ts` with `environment.prod.ts`. Both use `apiUrl: '/api'`.
+  - In dev, `proxy.conf.json` forwards `/api` to `:8080`.
+  - In production, a reverse proxy (e.g. nginx) should forward `/api/**` to Spring Boot on the same origin, so no CORS is needed.
+  - If the backend lives on another domain, set a full URL in `environment.prod.ts` and set the backend's `FRONTEND_URL` to the frontend origin for CORS.

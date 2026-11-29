@@ -1,6 +1,5 @@
 import { NgModule } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
-import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { AppRoutingModule } from './app-routing.module';
 import { AppComponent } from './app.component';
 import { HttpClientModule, HTTP_INTERCEPTORS } from '@angular/common/http'; // 確保這個也導入了，用於 ProductService
@@ -14,15 +13,12 @@ import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
-import { MatCardModule } from '@angular/material/card';
 import { MatDialogModule } from '@angular/material/dialog';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatFormFieldModule } from '@angular/material/form-field'; // 新增
 import { MatInputModule } from '@angular/material/input'; // 新增
-import { MatTabsModule } from '@angular/material/tabs'; // 新增
 import { MatSelectModule } from '@angular/material/select';
-import { MatListModule } from '@angular/material/list';
 
 
 // 元件
@@ -40,7 +36,6 @@ import { BrandStoryComponent } from './brand-story/brand-story.component';
 import { FAQComponent } from './faq/faq.component';
 import { ReactiveFormsModule } from '@angular/forms';
 import { CheckoutComponent } from './checkout/checkout.component';
-import { StoreSelectionModalComponent } from './store-selection-modal.component'; // <-- 導入 FormsModule
 import { PersonalCenterComponent } from './personal-center/personal-center.component';
 import { ContactUsComponent } from './contact-us/contact-us.component';
 import { OrderCompleteComponent } from './order-complete/order-complete.component';
@@ -60,7 +55,6 @@ import { MyOrdersComponent } from './my-orders/my-orders.component';
     BrandStoryComponent,
     FAQComponent,
     CheckoutComponent,
-    StoreSelectionModalComponent,
     PersonalCenterComponent,
     ContactUsComponent,
     OrderCompleteComponent,
@@ -70,7 +64,6 @@ import { MyOrdersComponent } from './my-orders/my-orders.component';
     BrowserModule,
     AppRoutingModule,
     FormsModule,
-    BrowserAnimationsModule,
     HttpClientModule,
     CommonModule, // 添加 CommonModule
     RouterModule, // 添加 RouterModule
@@ -78,20 +71,20 @@ import { MyOrdersComponent } from './my-orders/my-orders.component';
     MatButtonModule,
     MatIconModule,
     MatMenuModule,
-    MatCardModule, // 添加 MatCardModule
     MatDialogModule, // **重要：為了使用 MatDialog 服務**
     MatSnackBarModule,
     MatProgressSpinnerModule,
     MatFormFieldModule,
     MatInputModule,
-    MatTabsModule,
     MatSelectModule,
     // AuthModule, // ** 配合惰性載入(Lazy Loading) 故不使用 AuthModule** 
     ShoppingCartModule,
     ReactiveFormsModule,
-    MatListModule
+    // MatCard / MatTabs 只在惰性載入的 AuthModule 使用 (由 AuthModule 自行匯入)；
+    // MatList 只在門市選擇視窗 (standalone、動態載入) 使用 → 都不放在這裡，以免進入初始 bundle
   ],
   providers: [
+    // 動畫引擎改為延遲載入 (勿再匯入 BrowserAnimationsModule，否則動畫套件會被打包進初始 bundle)
     provideAnimationsAsync(),
     ProductService, // 提供 ProductService
     { provide: HTTP_INTERCEPTORS, useClass: AuthInterceptor, multi: true } // 註冊我們的 Interceptor

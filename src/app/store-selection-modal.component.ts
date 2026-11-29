@@ -1,8 +1,19 @@
 import { Component, Inject } from '@angular/core';
-import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { CommonModule } from '@angular/common';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDialogModule, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { MatListModule } from '@angular/material/list';
+
+/**
+ * 超商門市選擇視窗 (目前為示範門市清單)。
+ * standalone 且由結帳頁在點擊「選擇門市」時才動態載入 (import())，
+ * MatList 等只有這裡用到的程式碼不會進入初始 bundle。不要再加回 AppModule 的 declarations。
+ */
 
 @Component({
   selector: 'app-store-selection-modal',
+  standalone: true,
+  imports: [CommonModule, MatDialogModule, MatListModule, MatButtonModule],
   templateUrl: './store-selection-modal.component.html',
   styleUrls: ['./store-selection-modal.component.scss']
 })

@@ -5,7 +5,6 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { HttpErrorResponse } from '@angular/common/http';
 import { finalize } from 'rxjs';
-import { StoreSelectionModalComponent } from '../store-selection-modal.component';
 import { OrderService } from '../core/services/order.service';
 import { CartService } from '../core/services/cart.service';
 import { UserService } from '../core/services/user.service';
@@ -146,18 +145,23 @@ export class CheckoutComponent implements OnInit {
     home ? pickupStore.disable() : pickupStore.enable();
   }
 
+  /** 門市選擇視窗在需要時才載入 (不放進初始 bundle)。 */
   openStoreSelection(): void {
-    const dialogRef = this.dialog.open(StoreSelectionModalComponent, {
-      width: '400px',
-      disableClose: true // 防止點擊外部關閉
-    });
+    import('../store-selection-modal.component').then(({ StoreSelectionModalComponent }) => {
+      const dialogRef = this.dialog.open(StoreSelectionModalComponent, {
+        width: '400px',
+        disableClose: true // 防止點擊外部關閉
+      });
 
-    dialogRef.afterClosed().subscribe((store?: PickupStore) => {
-      const control = this.checkoutForm.controls.pickupStore;
-      if (store) {
-        control.setValue(store);
-      }
-      control.markAsTouched();
+      dialogRef.afterClosed().subscribe((store?: PickupStore) => {
+        const control = this.checkoutForm.controls.pickupStore;
+        if (store) {
+          control.setValue(store);
+        }
+        control.markAsTouched();
+      });
+    }).catch(() => {
+      this.snackBar.open('無法開啟門市選擇，請重新整理頁面後再試。', '關閉', { duration: 4000 });
     });
   }
 

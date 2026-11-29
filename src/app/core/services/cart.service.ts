@@ -1,13 +1,14 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { environment } from '../../../environments/environment';
 import { Cart } from '../models/cart.model';
 
 @Injectable({
   providedIn: 'root'
 })
 export class CartService {
-  private apiUrl = 'http://localhost:8080/api/cart'; // 後端 API 基礎 URL
+  private apiUrl = `${environment.apiUrl}/cart`; // 開發時經 proxy (proxy.conf.json)；正式環境見 environment.prod.ts
 
   constructor(private http: HttpClient) { }
 
