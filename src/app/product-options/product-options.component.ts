@@ -1,6 +1,6 @@
 import { Component, Inject, OnInit } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
-import { Product } from '../core/models/product.model';
+import { LOW_STOCK_THRESHOLD, Product } from '../core/models/product.model';
 import { MatSnackBar } from '@angular/material/snack-bar';
 
 @Component({
@@ -14,6 +14,7 @@ export class ProductOptionsComponent implements OnInit {
   quantity = 1;
   basePrice: number = 0;
   displayPrice: number = 0;
+  readonly lowStock = LOW_STOCK_THRESHOLD;
 
   constructor(
     public dialogRef: MatDialogRef<ProductOptionsComponent>,
@@ -40,8 +41,11 @@ export class ProductOptionsComponent implements OnInit {
     this.dialogRef.close();
   }
 
+  /** 數量上限為目前庫存 (後端加入購物車時會再檢查一次)。 */
   incrementQuantity(): void {
-    this.quantity++;
+    if (this.quantity < this.data.product.stock) {
+      this.quantity++;
+    }
   }
 
   decrementQuantity(): void {
@@ -56,8 +60,13 @@ export class ProductOptionsComponent implements OnInit {
       return;
     }
 
-    if (this.quantity <= 0) {
-      this.snackBar.open('數量必須大於0', '關閉', { duration: 3000 });
+    if (!Number.isInteger(this.quantity) || this.quantity <= 0) {
+      this.snackBar.open('數量必須是大於 0 的整數', '關閉', { duration: 3000 });
+      return;
+    }
+
+    if (this.quantity > this.data.product.stock) {
+      this.snackBar.open(`庫存不足，目前剩 ${this.data.product.stock} 件`, '關閉', { duration: 3000 });
       return;
     }
 

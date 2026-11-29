@@ -1,6 +1,7 @@
 <h2 mat-dialog-title>{{ data.product.name }}</h2>
 <mat-dialog-content>
   <p class="price">NT$ {{ displayPrice | number:'1.0-0' }}</p>
+  <p class="stock-note" *ngIf="data.product.stock <= lowStock">僅剩 {{ data.product.stock }} 件</p>
   <p>請選擇重量和數量</p>
   <mat-form-field appearance="fill">
     <mat-label>重量</mat-label>
@@ -16,9 +17,9 @@
       <mat-icon>remove</mat-icon>
     </button>
     <mat-form-field appearance="outline" class="quantity-input">
-      <input matInput type="number" [(ngModel)]="quantity" min="1">
+      <input matInput type="number" [(ngModel)]="quantity" min="1" [max]="data.product.stock">
     </mat-form-field>
-    <button mat-icon-button (click)="incrementQuantity()">
+    <button mat-icon-button (click)="incrementQuantity()" [disabled]="quantity >= data.product.stock">
       <mat-icon>add</mat-icon>
     </button>
   </div>

@@ -28,7 +28,21 @@ Angular 17 (NgModule-based, **not** standalone) storefront for a Taiwanese tea b
   - Recipient fields are prefilled from the profile. The page posts `CreateOrderRequest` (`core/models/order.model.ts`; enum values must match the backend). The backend prices the order from the server-side cart and clears the cart.
   - On success it navigates to `/order-complete/:orderNumber`, which reloads the order through `GET /api/orders/:orderNumber` (owner only), so a page refresh still works. For ATM orders it shows the backend's `paymentDeadline`; unpaid orders are auto-cancelled after it.
   - `/my-orders` (`MyOrdersComponent`, user menu 「我的訂單」) lists `GET /api/orders` with status, deadline, tracking number and cancel reason, plus expandable items.
-- **Back office** (`admin/`, lazy):
+- **Products (storefront):**
+  - `core/models/product.model.ts` holds the `Product` type plus `PRODUCT_CATEGORY_LABELS`/`categoryLabel()`. The API sends enum names (`GREEN_TEA`), so always show categories through `categoryLabel` (the list, detail and cart pages do). Menu URLs keep using Chinese (`/products?category=綠茶`), which the backend accepts.
+  - `matchesSearch()` is shared by the header search suggestions and `/products?q=`.
+  - `price` is per 斤; the detail page and options dialog scale it for 半斤 and 四兩.
+  - The list, detail page and options dialog show 已售完 or 僅剩 N 件 (`LOW_STOCK_THRESHOLD`, global `.stock-note` style) and cap the quantity at the stock. The backend re-checks, including what is already in the cart, and its 409 `message` is shown.
+  - The cart page flags delisted items (`CartItem.active`).
+  - `product-detail.component.html` must use the class names in its stylesheet (`product-detail-container`, `close-detail-button`, `features-list`, `product-meta`). An older template used classes the stylesheet didn't define, so the page rendered unstyled.
+- **Back office** (`admin/`, lazy, inside `AdminShellComponent` with 訂單管理 / 商品管理 tabs):
+  - `AdminProductListComponent` filters by keyword, category and status, and toggles listed/delisted.
+  - `AdminProductFormComponent` (`/admin/products/new` and `/admin/products/:id`):
+    - The id and the initial stock can only be set on create.
+    - On edit, stock changes only through the 調整庫存 delta panel.
+    - Features and detail images are one per line (`linesToList`).
+    - Images are paths or URLs (there's no upload yet).
+    - Rules mirror the backend in `core/validators/product-rules.ts`.
   - `AdminOrderListComponent` keeps its filters and page in the URL query params (status, delivery method, keyword, date range).
   - `AdminOrderDetailComponent` shows the order, member and status history. It renders buttons only for the backend's `allowedActions`. Ship needs a tracking number; cancel needs a reason (shown to the customer) and a second confirmation. A 409 means someone else changed the order, so the page reloads.
   - Labels live in `core/models/order.model.ts`; the API client is `core/services/admin-order.service.ts`.
@@ -38,6 +52,7 @@ Angular 17 (NgModule-based, **not** standalone) storefront for a Taiwanese tea b
   - `AuthService` builds URLs from `environment.apiUrl` (`/api` in dev, so it goes through the proxy).
   - `OrderService` and `AdminOrderService` also use `environment.apiUrl`.
   - `CartService` and `UserService` hardcode `http://localhost:8080/api/...` and bypass the proxy and environment. Prefer `environment.apiUrl` for new or edited code.
-  - `ProductService` serves **hardcoded mock product data** via `of(...)`. It does not call the backend yet. When it does, note that backend `GET /api/products/**` is public, but POST/PUT/DELETE require a user with `role = ADMIN`.
+  - `ProductService` calls the public `GET /api/products` (`environment.apiUrl`). It only returns active products, and `getProductById` maps a 404 (unknown or delisted) to `undefined`. The old hardcoded mock data is gone; the catalog lives in the database (seed: backend `sql/product.sql`).
+  - `AdminProductService` calls `/api/admin/products` (ADMIN only).
 - **Backend security expectations**: public (no JWT) endpoints are login, register, captcha, check-email, forgot-password, reset-password, validate-reset-token, `/api/contactUs`, and product GETs. Everything else returns **401** without a valid `Authorization` header, and **403** when logged in without the required role. Login failures return `{message}`: 401 for a wrong captcha or credentials, 403 for an unverified email. Backend CORS only allows the backend's configured `FRONTEND_URL` (default `http://localhost:4200`), which matters for the services that bypass the proxy.
 - **Environments**: `angular.json` has **no `fileReplacements`**, so `environment.prod.ts` (placeholder `https://api.yourdomain.com/api`) is never swapped in. Production builds still use `environment.ts`.

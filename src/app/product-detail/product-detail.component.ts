@@ -1,9 +1,10 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { ProductService } from '../core/services/product.service';
-import { Product } from '../core/models/product.model';
-import { Observable, EMPTY } from 'rxjs';
-import { switchMap, tap } from 'rxjs/operators';
+import { LOW_STOCK_THRESHOLD, Product, categoryLabel } from '../core/models/product.model';
+import { Observable, EMPTY, of } from 'rxjs';
+import { catchError, switchMap, tap } from 'rxjs/operators';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Location } from '@angular/common';
 import { CartService } from '../core/services/cart.service'; // Import CartService
 import { MatSnackBar } from '@angular/material/snack-bar'; // Import MatSnackBar
@@ -20,6 +21,10 @@ export class ProductDetailComponent implements OnInit {
   selectedWeight: number = 600; // Default weight to one jin
   basePrice: number = 0;
   displayPrice: number = 0;
+  loading = true;
+  notFound = false;
+  readonly lowStock = LOW_STOCK_THRESHOLD;
+  readonly categoryLabel = categoryLabel;
 
   constructor(
     private route: ActivatedRoute,
@@ -34,13 +39,19 @@ export class ProductDetailComponent implements OnInit {
       switchMap(params => {
         const productId = params.get('id');
         if (productId) {
-          return this.productService.getProductById(productId);
+          this.loading = true;
+          return this.productService.getProductById(productId).pipe(
+            catchError(() => of(undefined))
+          );
         }
         return EMPTY;
       }),
       tap(product => {
+        this.loading = false;
+        this.notFound = !product; // 不存在或已下架
         if (product) {
           this.basePrice = product.price;
+          this.quantity = 1;
           this.calculatePrice();
         }
       })
@@ -73,7 +84,7 @@ export class ProductDetailComponent implements OnInit {
     }
 
     if (product.stock !== undefined && this.quantity > product.stock) {
-      this.snackBar.open('庫存不足', '關閉', { duration: 3000 });
+      this.snackBar.open(`庫存不足，目前剩 ${product.stock} 件`, '關閉', { duration: 3000 });
       return;
     }
 
@@ -81,15 +92,21 @@ export class ProductDetailComponent implements OnInit {
       next: () => {
         this.snackBar.open('已加入購物車', '關閉', { duration: 3000 });
       },
-      error: (err) => {
-        console.error('Failed to add to cart', err);
-        this.snackBar.open('加入購物車失敗，請先登入', '關閉', { duration: 3000 });
+      error: (err: HttpErrorResponse) => {
+        // 未登入 → 401；庫存不足 (含購物車內已有的數量) / 已下架 → 後端回中文 message
+        const message = err.status === 401
+          ? '請先登入後再加入購物車。'
+          : err.error?.message || '加入購物車失敗，請稍後再試。';
+        this.snackBar.open(message, '關閉', { duration: 4000 });
       }
     });
   }
 
-  increaseQuantity(): void {
-    this.quantity++;
+  /** 數量上限為目前庫存 (後端加入購物車時會再檢查一次，包含購物車內已有的數量)。 */
+  increaseQuantity(stock: number): void {
+    if (this.quantity < stock) {
+      this.quantity++;
+    }
   }
 
   decreaseQuantity(): void {

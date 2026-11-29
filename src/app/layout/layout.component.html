@@ -56,8 +56,9 @@
     </button>
     <div class="search-input-container">
       <input type="text"
-        placeholder="搜尋" [(ngModel)]="searchTerm"
-        (keyup)="onSearchInput()"
+        placeholder="搜尋" [ngModel]="searchTerm"
+        (ngModelChange)="searchTerm = $event; onSearchInput()"
+        (keyup.enter)="executeSearch()"
         class="search-input">
       <button mat-icon-button class="search-button" (click)="executeSearch()">
         <mat-icon>search</mat-icon>

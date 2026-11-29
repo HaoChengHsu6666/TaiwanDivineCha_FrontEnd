@@ -1,63 +1,73 @@
 import { Component, OnInit } from '@angular/core';
-import { ProductService } from '../core/services/product.service';
-import { Product } from '../core/models/product.model';
-import { Observable } from 'rxjs';
 import { ActivatedRoute } from '@angular/router';
-import { switchMap } from 'rxjs/operators';
-import { of } from 'rxjs';
-import { CartService } from '../core/services/cart.service'; // Import CartService
-import { MatSnackBar } from '@angular/material/snack-bar'; // Import MatSnackBar
+import { HttpErrorResponse } from '@angular/common/http';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatDialog } from '@angular/material/dialog';
+import { of } from 'rxjs';
+import { catchError, map, switchMap, tap } from 'rxjs/operators';
+import { ProductService } from '../core/services/product.service';
+import { CartService } from '../core/services/cart.service';
+import { LOW_STOCK_THRESHOLD, Product, categoryLabel, matchesSearch } from '../core/models/product.model';
 import { ProductOptionsComponent } from '../product-options/product-options.component';
 
+/**
+ * 商品列表 /products。查詢參數：
+ * - category：中文 (綠茶) 或列舉名稱，交給後端篩選
+ * - q：關鍵字 (頁首搜尋)，在前端比對名稱 / 分類 / 描述 / 產地 / 特色
+ */
 @Component({
   selector: 'app-product-list',
   templateUrl: './product-list.component.html',
   styleUrls: ['./product-list.component.scss']
 })
 export class ProductListComponent implements OnInit {
+  products: Product[] = [];
+  loading = true;
+  errorMessage = '';
+  title = '所有茶品';
 
-  products$: Observable<Product[]> = new Observable<Product[]>();
+  readonly lowStock = LOW_STOCK_THRESHOLD;
+  readonly categoryLabel = categoryLabel;
 
   constructor(
     private productService: ProductService,
     private route: ActivatedRoute,
-    private cartService: CartService, // Inject CartService
-    private snackBar: MatSnackBar, // Inject MatSnackBar
-    private dialog: MatDialog // Inject MatDialog
+    private cartService: CartService,
+    private snackBar: MatSnackBar,
+    private dialog: MatDialog
   ) { }
 
   ngOnInit(): void {
-    this.products$ = this.route.queryParamMap.pipe(
+    this.route.queryParamMap.pipe(
+      tap(() => {
+        this.loading = true;
+        this.errorMessage = '';
+      }),
       switchMap(params => {
         const category = params.get('category');
-        const searchTerm = params.get('q');
-
-        if (category) {
-          return this.productService.getProductsByCategory(category);
-        } else if (searchTerm) {
-          const lowerCaseTerm = searchTerm.toLowerCase();
-          return this.productService.getProducts().pipe(
-            switchMap(allProducts => {
-              const filtered = allProducts.filter(product =>
-                product.name.toLowerCase().includes(lowerCaseTerm) ||
-                product.category.toLowerCase().includes(lowerCaseTerm) ||
-                (product.description && product.description.toLowerCase().includes(lowerCaseTerm))
-              );
-              return of(filtered);
-            })
-          );
-        } else {
-          return this.productService.getProducts();
-        }
+        const term = (params.get('q') ?? '').trim();
+        this.title = category ? categoryLabel(category) : term ? `「${term}」的搜尋結果` : '所有茶品';
+        const source = category
+          ? this.productService.getProductsByCategory(category)
+          : this.productService.getProducts();
+        return source.pipe(
+          map(products => term ? products.filter(p => matchesSearch(p, term)) : products),
+          catchError(() => {
+            this.errorMessage = '無法載入商品，請稍後再試。';
+            return of([] as Product[]);
+          })
+        );
       })
-    );
+    ).subscribe(products => {
+      this.products = products;
+      this.loading = false;
+    });
   }
 
   openOptionsDialog(product: Product): void {
     const dialogRef = this.dialog.open(ProductOptionsComponent, {
       width: '400px',
-      data: { product: product }
+      data: { product }
     });
 
     dialogRef.afterClosed().subscribe(result => {
@@ -68,13 +78,8 @@ export class ProductListComponent implements OnInit {
   }
 
   addToCart(product: Product, quantity: number, weight: number): void {
-    if (!product.id) {
-      this.snackBar.open('商品ID缺失，無法加入購物車', '關閉', { duration: 3000 });
-      return;
-    }
-
-    if (product.stock === 0) {
-      this.snackBar.open('商品已售罄', '關閉', { duration: 3000 });
+    if (product.stock <= 0) {
+      this.snackBar.open('商品已售完', '關閉', { duration: 3000 });
       return;
     }
 
@@ -82,9 +87,12 @@ export class ProductListComponent implements OnInit {
       next: () => {
         this.snackBar.open('已加入購物車', '關閉', { duration: 3000 });
       },
-      error: (err) => {
-        console.error('Failed to add to cart', err);
-        this.snackBar.open('加入購物車失敗，請先登入', '關閉', { duration: 3000 });
+      error: (err: HttpErrorResponse) => {
+        // 未登入 → 401；庫存不足 / 已下架 → 後端回中文 message
+        const message = err.status === 401
+          ? '請先登入後再加入購物車。'
+          : err.error?.message || '加入購物車失敗，請稍後再試。';
+        this.snackBar.open(message, '關閉', { duration: 4000 });
       }
     });
   }

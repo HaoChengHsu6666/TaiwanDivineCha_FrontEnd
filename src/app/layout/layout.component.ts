@@ -1,7 +1,7 @@
 // src/app/layout/layout.component.ts
 import { Component, OnInit } from '@angular/core';
 import { ProductService } from '../core/services/product.service';
-import { Product } from '../core/models/product.model';
+import { Product, matchesSearch } from '../core/models/product.model';
 import { Observable, of, Subject } from 'rxjs';
 import { debounceTime, distinctUntilChanged, switchMap } from 'rxjs/operators';
 import { Router } from '@angular/router';
@@ -32,8 +32,10 @@ export class LayoutComponent implements OnInit {
   ) { }
 
   ngOnInit(): void {
-    this.productService.getProducts().subscribe(products => {
-      this.allProducts = products;
+    // 搜尋框的即時建議：先載入一次上架商品 (失敗時建議清單為空，不影響其他功能)
+    this.productService.getProducts().subscribe({
+      next: products => this.allProducts = products,
+      error: () => this.allProducts = []
     });
 
     this.searchInputSubject.pipe(
@@ -67,19 +69,14 @@ export class LayoutComponent implements OnInit {
       return of([]);
     }
 
-    const lowerCaseTerm = term.toLowerCase();
-    const results = this.allProducts.filter(product =>
-      product.name.toLowerCase().includes(lowerCaseTerm) ||
-      product.category.toLowerCase().includes(lowerCaseTerm) ||
-      (product.description && product.description.toLowerCase().includes(lowerCaseTerm))
-    );
-    return of(results);
+    return of(this.allProducts.filter(product => matchesSearch(product, term)));
   }
 
   executeSearch(): void {
     // 點擊搜尋按鈕時，如果搜尋詞不為空，導航到產品列表頁並帶上查詢參數
     if (this.searchTerm.trim()) {
-      this.router.navigate(['/products'], { queryParams: { search: this.searchTerm } });
+      // 商品列表讀的是 ?q= (原本送 ?search= 導致搜尋頁永遠顯示全部商品)
+      this.router.navigate(['/products'], { queryParams: { q: this.searchTerm.trim() } });
       this.toggleSearchOverlay(); // 關閉搜尋浮層
     }
   }

@@ -96,6 +96,14 @@ export class CheckoutComponent implements OnInit {
     return !!this.cart && this.cart.cartItems.length > 0;
   }
 
+  /** 已下架的商品名稱；有值時不能送出訂單 (需回購物車移除)，後端也會回 409。 */
+  get delistedNames(): string {
+    return (this.cart?.cartItems ?? [])
+      .filter(item => !item.active)
+      .map(item => `「${item.productName}」`)
+      .join('、');
+  }
+
   get recipient() {
     return this.checkoutForm.controls.recipient.controls;
   }
@@ -159,6 +167,11 @@ export class CheckoutComponent implements OnInit {
     }
     if (!this.hasItems) {
       this.snackBar.open('購物車是空的，請先加入商品。', '關閉', { duration: 4000 });
+      return;
+    }
+    if (this.delistedNames) {
+      this.snackBar.open(`${this.delistedNames}已下架，請回購物車移除後再結帳。`, '回購物車', { duration: 8000 })
+        .onAction().subscribe(() => this.router.navigate(['/cart']));
       return;
     }
     if (this.checkoutForm.invalid) {

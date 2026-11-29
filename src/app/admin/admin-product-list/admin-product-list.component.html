@@ -1,0 +1,64 @@
+<div class="admin-products">
+  <div class="header">
+    <h2>商品管理</h2>
+    <button mat-raised-button color="primary" routerLink="/admin/products/new">新增商品</button>
+  </div>
+
+  <form class="filters" [formGroup]="filterForm" (ngSubmit)="load()">
+    <mat-form-field class="keyword">
+      <mat-label>商品代碼 / 名稱</mat-label>
+      <input matInput formControlName="q">
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>分類</mat-label>
+      <mat-select formControlName="category">
+        <mat-option value="">全部</mat-option>
+        <mat-option *ngFor="let c of categories" [value]="c">{{ categoryLabels[c] }}</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>狀態</mat-label>
+      <mat-select formControlName="active">
+        <mat-option value="">全部</mat-option>
+        <mat-option value="true">上架中</mat-option>
+        <mat-option value="false">已下架</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <button mat-raised-button color="primary" type="submit">搜尋</button>
+    <button mat-button type="button" (click)="clear()">清除</button>
+  </form>
+
+  <mat-spinner *ngIf="loading" diameter="40"></mat-spinner>
+  <p class="error" *ngIf="errorMessage">{{ errorMessage }}</p>
+
+  <div class="table-wrap" *ngIf="!loading && !errorMessage">
+    <table>
+      <thead>
+        <tr><th></th><th>商品</th><th>分類</th><th>價格 / 斤</th><th>庫存</th><th>狀態</th><th></th></tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let p of products" [class.inactive]="!p.active">
+          <td><img [src]="p.imageUrl" [alt]="p.name" class="thumb"></td>
+          <td>
+            <a [routerLink]="['/admin/products', p.id]">{{ p.name }}</a><br>
+            <small>{{ p.id }}</small>
+          </td>
+          <td>{{ categoryLabels[p.category] }}</td>
+          <td>NT$ {{ p.price | number:'1.0-0' }}</td>
+          <td [class.low]="p.stock <= lowStock">{{ p.stock }}</td>
+          <td>{{ p.active ? '上架中' : '已下架' }}</td>
+          <td class="row-actions">
+            <button mat-button type="button" [routerLink]="['/admin/products', p.id]">編輯</button>
+            <button mat-button type="button" [color]="p.active ? 'warn' : 'primary'"
+                    [disabled]="togglingId === p.id" (click)="toggleActive(p)">
+              {{ p.active ? '下架' : '上架' }}
+            </button>
+          </td>
+        </tr>
+        <tr *ngIf="products.length === 0">
+          <td colspan="7" class="empty">沒有符合條件的商品</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

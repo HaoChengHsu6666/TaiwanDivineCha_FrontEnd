@@ -10,3 +10,14 @@ app-layout {
   display: block;
   // 將來如果導覽列是絕對定位，這裡需要調整 padding-top 或 margin-top
 }
+
+/* 商品庫存提示 (商品列表、商品詳情、選購視窗共用) */
+.stock-note {
+  margin: 4px 0;
+  font-size: 0.9em;
+  color: #e65100;
+
+  &.sold-out {
+    color: #9e9e9e;
+  }
+}
