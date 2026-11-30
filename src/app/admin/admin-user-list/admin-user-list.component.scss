@@ -1,0 +1,60 @@
+.admin-users {
+  max-width: 1200px;
+  margin: 20px auto;
+  padding: 0 16px;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  align-items: center;
+
+  mat-form-field { width: 150px; }
+  .keyword { width: 240px; }
+}
+
+.table-wrap { overflow-x: auto; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+
+  th,
+  td {
+    padding: 8px;
+    text-align: left;
+    border-bottom: 1px solid #e0e0e0;
+    white-space: nowrap;
+  }
+
+  th { background: #f5f5f5; }
+}
+
+.tag {
+  padding: 1px 8px;
+  border-radius: 10px;
+  font-size: 0.85em;
+  background: #eee;
+  color: #757575;
+
+  &.ok { background: #e8f5e9; color: #2e7d32; }
+  &.admin { background: #e8eaf6; color: #3f51b5; font-weight: bold; }
+  &.self { margin-left: 4px; background: #fff3e0; color: #e65100; }
+}
+
+.row-actions { text-align: right; }
+.confirm button { margin-left: 4px; }
+.empty { text-align: center; color: #777; }
+.error { color: #c62828; }
+
+.pager {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0;
+}
+
+mat-spinner { margin: 40px auto; }

@@ -41,7 +41,13 @@ Angular 17 (NgModule-based, **not** standalone) storefront for a Taiwanese tea b
   - The list, detail page and options dialog show 已售完 or 僅剩 N 件 (`LOW_STOCK_THRESHOLD`, global `.stock-note` style) and cap the quantity at the stock. The backend re-checks, including what is already in the cart, and its 409 `message` is shown.
   - The cart page flags delisted items (`CartItem.active`).
   - `product-detail.component.html` must use the class names in its stylesheet (`product-detail-container`, `close-detail-button`, `features-list`, `product-meta`). An older template used classes the stylesheet didn't define, so the page rendered unstyled.
-- **Back office** (`admin/`, lazy, inside `AdminShellComponent` with 訂單管理 / 商品管理 tabs):
+- **Back office** (`admin/`, lazy, inside `AdminShellComponent` with 訂單管理 / 商品管理 / 會員管理 tabs):
+  - `AdminUserListComponent` (`/admin/users`, `core/services/admin-user.service.ts`, `core/models/admin-user.model.ts`):
+    - search (email or name), role filter and paging, all kept in the URL query params;
+    - email-verification and role badges;
+    - 「設為管理員」 / 「降為一般會員」 with an inline confirmation, then a snackbar and a reload;
+    - the admin's own row (`self`) shows 「目前帳號」 and has no button.
+    The backend also blocks changing your own role and demoting the last admin (409); the backend `message` is shown.
   - `AdminProductListComponent` filters by keyword, category and status, and toggles listed/delisted.
   - `AdminProductFormComponent` (`/admin/products/new` and `/admin/products/:id`):
     - The id and the initial stock can only be set on create.
