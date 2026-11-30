@@ -89,6 +89,8 @@ export interface Order {
   trackingNumber: string | null;
   /** 取消原因 (例如「逾期未付款，系統自動取消。」)。 */
   cancelReason: string | null;
+  /** 顧客可否在「我的訂單」自行取消 (後端 OrderTransitions.customerCanCancel：只限待付款)。 */
+  customerCancellable: boolean;
   /** 待付款的 ATM 訂單才有；逾期未付款會被系統自動取消。 */
   paymentDeadline: string | null;
   createdDate: string;

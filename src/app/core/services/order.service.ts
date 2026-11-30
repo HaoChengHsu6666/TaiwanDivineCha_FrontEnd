@@ -22,6 +22,14 @@ export class OrderService {
     return this.http.get<Order[]>(this.apiUrl);
   }
 
+  /**
+   * 顧客自行取消待付款訂單；reason 選填 (空白時後端使用「顧客自行取消訂單」)。
+   * 已付款 / 已出貨 / 已取消等回 409 (error.error.message 為中文原因)。
+   */
+  cancelOrder(orderNumber: string, reason?: string): Observable<Order> {
+    return this.http.post<Order>(`${this.apiUrl}/${encodeURIComponent(orderNumber)}/cancel`, { reason: reason || null });
+  }
+
   /** 查詢自己的訂單 (別人的訂單回 404)。 */
   getOrder(orderNumber: string): Observable<Order> {
     return this.http.get<Order>(`${this.apiUrl}/${encodeURIComponent(orderNumber)}`);

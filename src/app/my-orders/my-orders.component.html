@@ -26,9 +26,38 @@
     <p *ngIf="o.trackingNumber">物流單號：{{ o.trackingNumber }}</p>
     <p class="notice" *ngIf="o.cancelReason">取消原因：{{ o.cancelReason }}</p>
 
-    <button mat-button type="button" (click)="toggle(o.orderNumber)">
-      {{ isExpanded(o.orderNumber) ? '收合明細' : '查看明細' }}
-    </button>
+    <div class="order-actions">
+      <button mat-button type="button" (click)="toggle(o.orderNumber)">
+        {{ isExpanded(o.orderNumber) ? '收合明細' : '查看明細' }}
+      </button>
+      <button mat-stroked-button color="warn" type="button"
+              *ngIf="o.customerCancellable && confirmingNumber !== o.orderNumber"
+              [disabled]="!!cancellingNumber" (click)="startCancel(o.orderNumber)">
+        取消訂單
+      </button>
+    </div>
+
+    <div class="cancel-confirm" role="alertdialog" *ngIf="confirmingNumber === o.orderNumber">
+      <p><strong>確定要取消這筆訂單嗎？</strong>取消後無法復原，需重新下單。</p>
+      <label>
+        取消原因
+        <select [(ngModel)]="reasonChoice" [disabled]="cancellingNumber === o.orderNumber">
+          <option *ngFor="let r of cancelReasons" [value]="r">{{ r }}</option>
+        </select>
+      </label>
+      <input *ngIf="reasonChoice === otherReason" type="text" [(ngModel)]="reasonOther"
+             [maxlength]="reasonMaxLength" placeholder="請簡述原因 (選填)" aria-label="其他取消原因"
+             [disabled]="cancellingNumber === o.orderNumber">
+      <div class="order-actions">
+        <button mat-raised-button color="warn" type="button"
+                [disabled]="cancellingNumber === o.orderNumber" (click)="confirmCancel(o)">
+          {{ cancellingNumber === o.orderNumber ? '取消中…' : '確認取消' }}
+        </button>
+        <button mat-button type="button" [disabled]="cancellingNumber === o.orderNumber" (click)="abortCancel()">
+          返回
+        </button>
+      </div>
+    </div>
 
     <div *ngIf="isExpanded(o.orderNumber)">
       <p>收件人：{{ o.recipientName }} / {{ o.recipientPhone }}</p>

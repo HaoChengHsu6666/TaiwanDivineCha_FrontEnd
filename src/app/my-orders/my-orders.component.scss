@@ -64,3 +64,27 @@ table {
 mat-spinner {
   margin: 40px auto;
 }
+
+.order-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.cancel-confirm {
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid #ffcdd2;
+  border-radius: 6px;
+  background: #fff8f8;
+
+  select,
+  input {
+    margin: 4px 8px 4px 0;
+    padding: 6px;
+    font-size: 14px;
+  }
+
+  input { width: 260px; max-width: 100%; }
+}

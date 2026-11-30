@@ -39,7 +39,6 @@ import { CheckoutComponent } from './checkout/checkout.component';
 import { PersonalCenterComponent } from './personal-center/personal-center.component';
 import { ContactUsComponent } from './contact-us/contact-us.component';
 import { OrderCompleteComponent } from './order-complete/order-complete.component';
-import { MyOrdersComponent } from './my-orders/my-orders.component';
 
 
 @NgModule({
@@ -58,7 +57,6 @@ import { MyOrdersComponent } from './my-orders/my-orders.component';
     PersonalCenterComponent,
     ContactUsComponent,
     OrderCompleteComponent,
-    MyOrdersComponent,
   ],
   imports: [
     BrowserModule,

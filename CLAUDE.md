@@ -9,7 +9,7 @@ Angular 17 (NgModule-based, **not** standalone) storefront for a Taiwanese tea b
 ## Commands
 
 - `npm start` (`ng serve`) — dev server at http://localhost:4200, proxies `/api` → `http://localhost:8080` via `proxy.conf.json`
-- `npm run build` — production build (default config) to `dist/taiwan-divine-cha`. It swaps in `environment.prod.ts` (`fileReplacements`). Budgets: 500kb warn / 1mb error initial, 2kb warn / 4kb error per component stylesheet. The initial bundle is about 995 kB, **just under the 1 MB error**, so watch what you add to `AppModule`.
+- `npm run build` — production build (default config) to `dist/taiwan-divine-cha`. It swaps in `environment.prod.ts` (`fileReplacements`). Budgets: 500kb warn / 1mb error initial, 2kb warn / 4kb error per component stylesheet. The initial bundle is about 990 kB, **just under the 1 MB error**, so watch what you add to `AppModule`. Prefer standalone, lazy-loaded pages (as with `my-orders` and the store picker).
   - **Don't** import `BrowserAnimationsModule`. `provideAnimationsAsync()` lazy-loads the animation engine, and the eager module would add about 65 kB back.
   - Material modules used only by lazy modules (Card, Tabs → `AuthModule`; List → the store picker) aren't imported in `AppModule`.
   - The remaining warnings are the 500 kB soft limit and a few component stylesheets over 2 kB.
@@ -31,6 +31,9 @@ Angular 17 (NgModule-based, **not** standalone) storefront for a Taiwanese tea b
   - Recipient fields are prefilled from the profile. The page posts `CreateOrderRequest` (`core/models/order.model.ts`; enum values must match the backend). The backend prices the order from the server-side cart and clears the cart.
   - On success it navigates to `/order-complete/:orderNumber`, which reloads the order through `GET /api/orders/:orderNumber` (owner only), so a page refresh still works. For ATM orders it shows the backend's `paymentDeadline`; unpaid orders are auto-cancelled after it.
   - `/my-orders` (`MyOrdersComponent`, user menu 「我的訂單」) lists `GET /api/orders` with status, deadline, tracking number and cancel reason, plus expandable items.
+    - It is **standalone and lazy-loaded** (`loadComponent` in `app-routing.module.ts`) to keep the initial bundle under budget. Don't add it back to `AppModule`.
+    - Orders with `customerCancellable` (backend rule: unpaid only) show 「取消訂單」. It opens an inline confirmation with a reason picker (plain `<select>`/`<input>`, no extra Material modules), then posts `POST /api/orders/{n}/cancel`. Buttons are disabled while the request is in flight.
+    - On success or a 409 (the status changed meanwhile), it shows a snackbar with the backend `message` and reloads the list.
 - **Products (storefront):**
   - `core/models/product.model.ts` holds the `Product` type plus `PRODUCT_CATEGORY_LABELS`/`categoryLabel()`. The API sends enum names (`GREEN_TEA`), so always show categories through `categoryLabel` (the list, detail and cart pages do). Menu URLs keep using Chinese (`/products?category=綠茶`), which the backend accepts.
   - `matchesSearch()` is shared by the header search suggestions and `/products?q=`.
