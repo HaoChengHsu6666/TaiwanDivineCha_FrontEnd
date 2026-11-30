@@ -2,6 +2,8 @@
  * 訂單 API 型別，對應後端 dto/CreateOrderRequest、dto/OrderDto 與 constant/ 下的列舉。
  * 列舉值必須與後端名稱完全一致 (後端不認得的值會回 400)。
  */
+import { ConvenienceStore, StoreChain } from './store.model';
+
 export type DeliveryMethod = 'HOME_DELIVERY' | 'STORE_PICKUP';
 export type PaymentMethod = 'ATM_TRANSFER' | 'PAY_AT_PICKUP';
 export type OrderStatus = 'PENDING_PAYMENT' | 'PAID' | 'SHIPPED' | 'COMPLETED' | 'CANCELLED';
@@ -40,12 +42,9 @@ export const ORDER_ACTOR_LABELS: Record<OrderActorType, string> = {
   SYSTEM: '系統',
 };
 
-/** 超商門市 (StoreSelectionModalComponent 回傳)。 */
-export interface PickupStore {
-  id: string;
-  name: string;
-  address: string;
-}
+/** 超商取貨門市 (StoreSelectionModalComponent 回傳，來自後端 /api/stores)。 */
+export type PickupStore = ConvenienceStore;
+
 
 /** POST /api/orders：商品與金額由後端從購物車計算，這裡只送收件與付款資訊。 */
 export interface CreateOrderRequest {
@@ -55,9 +54,9 @@ export interface CreateOrderRequest {
   recipientEmail: string;
   recipientPhone: string;
   deliveryAddress?: string;
+  /** 超商取貨必填：連鎖 + 6 碼店號；門市名稱與地址由後端依門市目錄帶入 (不由前端送出)。 */
+  pickupStoreChain?: StoreChain;
   pickupStoreId?: string;
-  pickupStoreName?: string;
-  pickupStoreAddress?: string;
   notes?: string | null;
   atmAccountLast5?: string;
 }
@@ -81,6 +80,9 @@ export interface Order {
   recipientEmail: string;
   recipientPhone: string;
   deliveryAddress: string | null;
+  pickupStoreChain: StoreChain | null;
+  /** 6 碼店號 (舊訂單可能沒有)。 */
+  pickupStoreId: string | null;
   pickupStoreName: string | null;
   pickupStoreAddress: string | null;
   notes: string | null;

@@ -1,7 +1,79 @@
-.selected {
-  background-color: #e0e0e0;
+.store-picker {
+  min-height: 360px;
 }
 
-mat-list-item {
-  cursor: pointer;
+.chain-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+
+  button {
+    padding: 6px 14px;
+    border: 1px solid #ccc;
+    border-radius: 16px;
+    background: #fff;
+    cursor: pointer;
+
+    &.active {
+      border-color: #3f51b5;
+      background: #3f51b5;
+      color: #fff;
+    }
+  }
 }
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+
+  mat-form-field { width: 140px; }
+  .keyword { flex: 1; min-width: 180px; }
+}
+
+.store-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.store {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid transparent;
+  border-bottom-color: #eee;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover { background: #f5f5f5; }
+  &.selected { border-color: #3f51b5; background: #e8eaf6; }
+}
+
+.badge {
+  flex: none;
+  min-width: 48px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: #fff;
+  font-size: 12px;
+  text-align: center;
+
+  &.chain-SEVEN_ELEVEN { background: #00704a; }
+  &.chain-FAMILY_MART { background: #0071bc; }
+  &.chain-HI_LIFE { background: #d7000f; }
+}
+
+.info {
+  small { margin-left: 8px; color: #777; }
+  .address { display: block; color: #555; font-size: 13px; }
+}
+
+.hint { color: #777; }
+.error { color: #c62828; }
+.chosen { margin-right: auto; color: #3f51b5; }
+mat-spinner { margin: 24px auto; }

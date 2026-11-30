@@ -149,8 +149,10 @@ export class CheckoutComponent implements OnInit {
   openStoreSelection(): void {
     import('../store-selection-modal.component').then(({ StoreSelectionModalComponent }) => {
       const dialogRef = this.dialog.open(StoreSelectionModalComponent, {
-        width: '400px',
-        disableClose: true // 防止點擊外部關閉
+        width: '640px',
+        maxWidth: '95vw',
+        disableClose: true, // 防止點擊外部關閉
+        data: { selected: this.checkoutForm.controls.pickupStore.value } // 再次選擇時停在同一縣市 / 行政區
       });
 
       dialogRef.afterClosed().subscribe((store?: PickupStore) => {
@@ -207,9 +209,9 @@ export class CheckoutComponent implements OnInit {
       request.deliveryAddress = value.deliveryAddress.trim();
       request.atmAccountLast5 = value.atmAccountLast5;
     } else if (value.pickupStore) {
-      request.pickupStoreId = value.pickupStore.id;
-      request.pickupStoreName = value.pickupStore.name;
-      request.pickupStoreAddress = value.pickupStore.address;
+      // 只送連鎖 + 店號；後端依門市目錄驗證並帶入名稱與地址
+      request.pickupStoreChain = value.pickupStore.chain;
+      request.pickupStoreId = value.pickupStore.storeId;
     }
     return request;
   }

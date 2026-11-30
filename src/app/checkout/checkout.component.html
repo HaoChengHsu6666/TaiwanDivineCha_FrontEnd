@@ -81,7 +81,7 @@
           <div class="pickup-store">
             <ng-container *ngIf="controls.pickupStore.value as store; else noStore">
               <strong>{{ store.name }}</strong>
-              <div>{{ store.address }}</div>
+              <div>店號 {{ store.storeId }}｜{{ store.address }}</div>
             </ng-container>
             <ng-template #noStore><span>尚未選擇取貨門市</span></ng-template>
             <button mat-stroked-button color="primary" type="button" (click)="openStoreSelection()">

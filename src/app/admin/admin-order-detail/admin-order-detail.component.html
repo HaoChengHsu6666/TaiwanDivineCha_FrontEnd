@@ -17,7 +17,8 @@
         <p>收件人：{{ d.order.recipientName }} / {{ d.order.recipientPhone }} / {{ d.order.recipientEmail }}</p>
         <p>寄貨方式：{{ deliveryLabels[d.order.deliveryMethod] }}</p>
         <p *ngIf="d.order.deliveryAddress">宅配地址：{{ d.order.deliveryAddress }}</p>
-        <p *ngIf="d.order.pickupStoreName">取貨門市：{{ d.order.pickupStoreName }} ({{ d.order.pickupStoreAddress }})</p>
+        <p *ngIf="d.order.pickupStoreName">取貨門市：{{ d.order.pickupStoreName }}<ng-container *ngIf="d.order.pickupStoreId">（店號 {{ d.order.pickupStoreId }}）</ng-container>
+          {{ d.order.pickupStoreAddress }}</p>
         <p *ngIf="d.order.notes">顧客備註：{{ d.order.notes }}</p>
       </section>
 

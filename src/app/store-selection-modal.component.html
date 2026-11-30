@@ -1,15 +1,64 @@
-<h2 mat-dialog-title>選擇超商門市</h2>
+<h2 mat-dialog-title>選擇取貨門市</h2>
 
-<mat-dialog-content>
-  <mat-list>
-    <mat-list-item *ngFor="let store of stores" (click)="onSelectStore(store)" [class.selected]="selectedStore === store">
-      <h3 mat-line>{{ store.name }}</h3>
-      <p mat-line>{{ store.address }}</p>
-    </mat-list-item>
-  </mat-list>
+<mat-dialog-content class="store-picker">
+  <div class="chain-tabs" role="tablist" aria-label="超商">
+    <button *ngFor="let tab of chainTabs" type="button" role="tab"
+            [class.active]="chain === tab.value" [attr.aria-selected]="chain === tab.value"
+            (click)="selectChain(tab.value)">
+      {{ tab.label }}
+    </button>
+  </div>
+
+  <div class="filters">
+    <mat-form-field>
+      <mat-label>縣市</mat-label>
+      <mat-select [(ngModel)]="city" (selectionChange)="onCityChange()">
+        <mat-option value="">請選擇縣市</mat-option>
+        <mat-option *ngFor="let c of cities" [value]="c.city">{{ c.city }}</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>行政區</mat-label>
+      <mat-select [(ngModel)]="district" (selectionChange)="onDistrictChange()" [disabled]="!city">
+        <mat-option value="">全部行政區</mat-option>
+        <mat-option *ngFor="let d of districts" [value]="d">{{ d }}</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field class="keyword">
+      <mat-label>門市名稱 / 路名 / 店號</mat-label>
+      <input matInput [ngModel]="keyword" (ngModelChange)="onKeywordInput($event)" maxlength="30"
+             placeholder="例如 博愛、中山路、109220">
+    </mat-form-field>
+  </div>
+
+  <div class="results" aria-live="polite">
+    <mat-spinner *ngIf="loading" diameter="32"></mat-spinner>
+    <p class="hint" *ngIf="!loading && !canSearch">請選擇縣市，或輸入門市名稱、路名、店號搜尋。</p>
+    <p class="error" *ngIf="!loading && errorMessage">{{ errorMessage }}</p>
+    <p class="hint" *ngIf="!loading && canSearch && !errorMessage && stores.length === 0">
+      找不到符合條件的門市，請調整篩選條件。
+    </p>
+
+    <ul class="store-list" *ngIf="!loading && stores.length > 0">
+      <li *ngFor="let s of stores; trackBy: trackStore">
+        <button type="button" class="store" [class.selected]="isSelected(s)" [attr.aria-pressed]="isSelected(s)"
+                (click)="select(s)" (dblclick)="select(s); confirm()">
+          <span class="badge" [ngClass]="'chain-' + s.chain">{{ badges[s.chain] }}</span>
+          <span class="info">
+            <strong>{{ s.name }}</strong><small>店號 {{ s.storeId }}</small>
+            <span class="address">{{ s.address }}</span>
+          </span>
+        </button>
+      </li>
+    </ul>
+    <p class="hint" *ngIf="!loading && stores.length >= limit">
+      僅顯示前 {{ limit }} 筆，請選擇行政區或輸入關鍵字縮小範圍。
+    </p>
+  </div>
 </mat-dialog-content>
 
 <mat-dialog-actions align="end">
-  <button mat-button (click)="onCancel()">取消</button>
-  <button mat-raised-button color="primary" (click)="onConfirm()" [disabled]="!selectedStore">確認</button>
+  <span class="chosen" *ngIf="selected">已選：{{ selected.name }}（{{ selected.storeId }}）</span>
+  <button mat-button type="button" (click)="cancel()">取消</button>
+  <button mat-raised-button color="primary" type="button" [disabled]="!selected" (click)="confirm()">確認門市</button>
 </mat-dialog-actions>

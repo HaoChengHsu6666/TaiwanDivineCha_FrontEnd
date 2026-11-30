@@ -33,7 +33,8 @@
       <p>付款方式：{{ paymentLabels[o.paymentMethod] }}</p>
       <p>收件人：{{ o.recipientName }} / {{ o.recipientPhone }} / {{ o.recipientEmail }}</p>
       <p *ngIf="o.deliveryAddress">宅配地址：{{ o.deliveryAddress }}</p>
-      <p *ngIf="o.pickupStoreName">取貨門市：{{ o.pickupStoreName }} ({{ o.pickupStoreAddress }})</p>
+      <p *ngIf="o.pickupStoreName">取貨門市：{{ o.pickupStoreName }}<ng-container *ngIf="o.pickupStoreId">（店號 {{ o.pickupStoreId }}）</ng-container>
+        {{ o.pickupStoreAddress }}</p>
       <p *ngIf="o.notes">備註：{{ o.notes }}</p>
     </section>
 
