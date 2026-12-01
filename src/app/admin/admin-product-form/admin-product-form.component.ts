@@ -3,12 +3,13 @@ import { AbstractControl, NonNullableFormBuilder, ValidationErrors, Validators }
 import { ActivatedRoute, Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { finalize } from 'rxjs';
+import { finalize, from } from 'rxjs';
+import { concatMap } from 'rxjs/operators';
 import { AdminProductService } from '../../core/services/admin-product.service';
 import {
   AdminProductRequest, PRODUCT_CATEGORIES, PRODUCT_CATEGORY_LABELS, Product, ProductCategory
 } from '../../core/models/product.model';
-import { PRODUCT_ID_PATTERN, PRODUCT_LIMITS, linesToList } from '../../core/validators/product-rules';
+import { IMAGE_UPLOAD, PRODUCT_ID_PATTERN, PRODUCT_LIMITS, linesToList } from '../../core/validators/product-rules';
 
 /** 多行清單欄位：最多 N 行、每行最多 M 字。 */
 function lineListValidator(maxLines: number, maxLength: number) {
@@ -42,6 +43,12 @@ export class AdminProductFormComponent implements OnInit {
   readonly categories = PRODUCT_CATEGORIES;
   readonly categoryLabels = PRODUCT_CATEGORY_LABELS;
   readonly limits = PRODUCT_LIMITS;
+  readonly imageAccept = IMAGE_UPLOAD.accept;
+
+  /** 主圖上傳中。 */
+  uploadingMain = false;
+  /** 細節圖上傳進度 (例如 2 / 3)；null 表示沒有在上傳。 */
+  detailProgress: { done: number; total: number } | null = null;
 
   readonly form = this.fb.group({
     id: ['', [Validators.required, Validators.pattern(PRODUCT_ID_PATTERN)]],
@@ -85,6 +92,88 @@ export class AdminProductFormComponent implements OnInit {
 
   get c() {
     return this.form.controls;
+  }
+
+  /** 細節圖清單 (由 textarea 的每一行而來，也可手動輸入路徑)。 */
+  get detailImageList(): string[] {
+    return linesToList(this.form.controls.detailImages.value);
+  }
+
+  /** 主圖：上傳後自動填入網址並更新預覽 (手動輸入路徑 / 網址仍可使用)。 */
+  onMainImageSelected(input: HTMLInputElement): void {
+    const file = input.files?.[0];
+    input.value = ''; // 允許再次選同一個檔案
+    if (!file || this.uploadingMain || !this.checkFile(file)) {
+      return;
+    }
+    this.uploadingMain = true;
+    this.adminProductService.uploadImage(file)
+      .pipe(finalize(() => this.uploadingMain = false))
+      .subscribe({
+        next: ({ url }) => {
+          this.form.controls.imageUrl.setValue(url);
+          this.form.controls.imageUrl.markAsDirty();
+          this.snackBar.open('主圖已上傳，記得儲存商品', '關閉', { duration: 3000 });
+        },
+        error: (err: HttpErrorResponse) => this.showError(err, '圖片上傳失敗，請稍後再試。')
+      });
+  }
+
+  /** 細節圖：可多選，依序上傳後附加到清單 (最多 10 張，超過的會略過)。 */
+  onDetailImagesSelected(input: HTMLInputElement): void {
+    const selected = Array.from(input.files ?? []);
+    input.value = '';
+    if (selected.length === 0 || this.detailProgress) {
+      return;
+    }
+    const room = PRODUCT_LIMITS.listMax - this.detailImageList.length;
+    if (room <= 0) {
+      this.snackBar.open(`細節圖最多 ${PRODUCT_LIMITS.listMax} 張`, '關閉', { duration: 4000 });
+      return;
+    }
+    const files = selected.filter(file => this.checkFile(file)).slice(0, room);
+    if (selected.length > room) {
+      this.snackBar.open(`細節圖最多 ${PRODUCT_LIMITS.listMax} 張，只會上傳前 ${room} 張`, '關閉', { duration: 4000 });
+    }
+    if (files.length === 0) {
+      return;
+    }
+    this.detailProgress = { done: 0, total: files.length };
+    from(files).pipe(
+      concatMap(file => this.adminProductService.uploadImage(file)),
+      finalize(() => this.detailProgress = null)
+    ).subscribe({
+      next: ({ url }) => {
+        this.setDetailImages([...this.detailImageList, url]);
+        if (this.detailProgress) {
+          this.detailProgress = { ...this.detailProgress, done: this.detailProgress.done + 1 };
+        }
+      },
+      error: (err: HttpErrorResponse) => this.showError(err, '細節圖上傳失敗，請稍後再試。'),
+      complete: () => this.snackBar.open(`已上傳 ${files.length} 張細節圖，記得儲存商品`, '關閉', { duration: 3000 })
+    });
+  }
+
+  removeDetailImage(index: number): void {
+    this.setDetailImages(this.detailImageList.filter((_, i) => i !== index));
+  }
+
+  private setDetailImages(urls: string[]): void {
+    this.form.controls.detailImages.setValue(urls.join('\n'));
+    this.form.controls.detailImages.markAsDirty();
+  }
+
+  /** 前端先檢查類型與大小 (後端會再驗證一次，包含實際內容)。 */
+  private checkFile(file: File): boolean {
+    if (!(IMAGE_UPLOAD.types as readonly string[]).includes(file.type)) {
+      this.snackBar.open(`「${file.name}」不是 JPEG、PNG 或 WebP 圖片`, '關閉', { duration: 4000 });
+      return false;
+    }
+    if (file.size > IMAGE_UPLOAD.maxBytes) {
+      this.snackBar.open(`「${file.name}」超過 ${IMAGE_UPLOAD.maxMb} MB`, '關閉', { duration: 4000 });
+      return false;
+    }
+    return true;
   }
 
   save(): void {

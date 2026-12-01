@@ -38,6 +38,11 @@ Angular 17 (NgModule-based, **not** standalone) storefront for a Taiwanese tea b
   - `core/models/product.model.ts` holds the `Product` type plus `PRODUCT_CATEGORY_LABELS`/`categoryLabel()`. The API sends enum names (`GREEN_TEA`), so always show categories through `categoryLabel` (the list, detail and cart pages do). Menu URLs keep using Chinese (`/products?category=綠茶`), which the backend accepts.
   - `matchesSearch()` is shared by the header search suggestions and `/products?q=`.
   - `price` is per 斤; the detail page and options dialog scale it for 半斤 and 四兩.
+  - **Detail-page gallery:** `ProductDetailComponent` builds `gallery` = main image + `detailImages` (deduplicated). With more than one image it shows a thumbnail strip under the main image; hover, focus or click selects a thumbnail, and its image zooms on hover. The main image fades in on change.
+  - **Lightbox:** clicking the main image or a thumbnail opens `shared/image-lightbox` (standalone, created via `import()` + `ViewContainerRef.createComponent`, so it isn't in the initial bundle and uses no Material). It is `role=dialog` / `aria-modal`.
+    - Each image is preloaded with `new Image()` + `decode()` before it's swapped in, with a spinner meanwhile, a retry button on error, and the neighbours preloaded.
+    - ←/→ buttons or keys move between images, with an `n / total` counter. Esc, the backdrop or × closes it.
+    - While open it locks body scroll. On close, focus returns to the matching thumbnail.
   - The list, detail page and options dialog show 已售完 or 僅剩 N 件 (`LOW_STOCK_THRESHOLD`, global `.stock-note` style) and cap the quantity at the stock. The backend re-checks, including what is already in the cart, and its 409 `message` is shown.
   - The cart page flags delisted items (`CartItem.active`).
   - `product-detail.component.html` must use the class names in its stylesheet (`product-detail-container`, `close-detail-button`, `features-list`, `product-meta`). An older template used classes the stylesheet didn't define, so the page rendered unstyled.
@@ -60,7 +65,12 @@ Angular 17 (NgModule-based, **not** standalone) storefront for a Taiwanese tea b
     - The id and the initial stock can only be set on create.
     - On edit, stock changes only through the 調整庫存 delta panel.
     - Features and detail images are one per line (`linesToList`).
-    - Images are paths or URLs (there's no upload yet).
+    - **Images:**
+      - 「上傳圖片」 next to the main-image field uploads via `AdminProductService.uploadImage` (`POST /api/admin/products/images`, FormData). It fills `imageUrl` with the returned `/uploads/products/...` URL and updates the preview.
+      - 「上傳細節圖」 takes multiple files, uploads them one by one with an `n / total` progress label, and appends the URLs to the `detailImages` lines (capped at 10). Thumbnails with × remove buttons sit above the still-editable textarea.
+      - Manual paths and URLs still work.
+      - The browser checks type (`image/jpeg,png,webp`) and size (5 MB, `IMAGE_UPLOAD` in `product-rules.ts`) first; the backend re-validates the content.
+      - `proxy.conf.json` proxies `/uploads` as well as `/api`, so uploaded images render under `ng serve`.
     - Rules mirror the backend in `core/validators/product-rules.ts`.
   - `AdminOrderListComponent` keeps its filters and page in the URL query params (status, delivery method, keyword, date range).
   - `AdminOrderDetailComponent` shows the order, member and status history. It renders buttons only for the backend's `allowedActions`. Ship needs a tracking number; cancel needs a reason (shown to the customer) and a second confirmation. A 409 means someone else changed the order, so the page reloads.
@@ -75,5 +85,5 @@ Angular 17 (NgModule-based, **not** standalone) storefront for a Taiwanese tea b
 - **Backend security expectations**: public (no JWT) endpoints are login, register, captcha, check-email, forgot-password, reset-password, validate-reset-token, `/api/contactUs`, and product GETs. Everything else returns **401** without a valid `Authorization` header, and **403** when logged in without the required role. Login failures return `{message}`: 401 for a wrong captcha or credentials, 403 for an unverified email. Backend CORS only allows the backend's configured `FRONTEND_URL` (default `http://localhost:4200`), which matters for the services that bypass the proxy.
 - **Environments**: the production configuration in `angular.json` replaces `environment.ts` with `environment.prod.ts`. Both use `apiUrl: '/api'`.
   - In dev, `proxy.conf.json` forwards `/api` to `:8080`.
-  - In production, a reverse proxy (e.g. nginx) should forward `/api/**` to Spring Boot on the same origin, so no CORS is needed.
+  - In production, a reverse proxy (e.g. nginx) should forward `/api/**` **and `/uploads/**`** (uploaded product images) to Spring Boot on the same origin, so no CORS is needed.
   - If the backend lives on another domain, set a full URL in `environment.prod.ts` and set the backend's `FRONTEND_URL` to the frontend origin for CORS.

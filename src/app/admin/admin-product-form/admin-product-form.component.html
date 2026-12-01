@@ -56,12 +56,18 @@
           </mat-form-field>
         </div>
 
-        <mat-form-field>
-          <mat-label>主圖路徑</mat-label>
-          <input matInput formControlName="imageUrl" placeholder="assets/products/xxx.jpg">
-          <mat-hint>前端 assets 內的路徑或完整網址 (目前尚無上傳功能)</mat-hint>
-          <mat-error *ngIf="c.imageUrl.hasError('required')">請填寫主圖路徑</mat-error>
-        </mat-form-field>
+        <div class="with-upload">
+          <mat-form-field>
+            <mat-label>主圖路徑</mat-label>
+            <input matInput formControlName="imageUrl" placeholder="assets/products/xxx.jpg">
+            <mat-hint>上傳圖片，或填入 assets 路徑 / 完整網址</mat-hint>
+            <mat-error *ngIf="c.imageUrl.hasError('required')">請填寫主圖路徑或上傳圖片</mat-error>
+          </mat-form-field>
+          <input #mainFile type="file" hidden [accept]="imageAccept" (change)="onMainImageSelected(mainFile)">
+          <button mat-stroked-button type="button" [disabled]="uploadingMain" (click)="mainFile.click()">
+            {{ uploadingMain ? '上傳中…' : '上傳圖片' }}
+          </button>
+        </div>
 
         <mat-form-field>
           <mat-label>商品描述</mat-label>
@@ -87,11 +93,29 @@
           </mat-form-field>
         </div>
 
-        <mat-form-field>
-          <mat-label>細節圖片路徑 (選填，一行一張)</mat-label>
-          <textarea matInput formControlName="detailImages" rows="2"></textarea>
-          <mat-error *ngIf="c.detailImages.hasError('tooManyLines')">最多 10 張</mat-error>
-        </mat-form-field>
+        <div class="detail-images">
+          <div class="detail-head">
+            <span>細節圖片 (選填，最多 {{ limits.listMax }} 張)</span>
+            <input #detailFiles type="file" hidden multiple [accept]="imageAccept"
+                   (change)="onDetailImagesSelected(detailFiles)">
+            <button mat-stroked-button type="button" (click)="detailFiles.click()"
+                    [disabled]="!!detailProgress || detailImageList.length >= limits.listMax">
+              {{ detailProgress ? '上傳中 ' + detailProgress.done + ' / ' + detailProgress.total : '上傳細節圖' }}
+            </button>
+          </div>
+          <div class="thumbs" *ngIf="detailImageList.length > 0">
+            <div class="thumb" *ngFor="let url of detailImageList; let i = index">
+              <img [src]="url" [alt]="'細節圖 ' + (i + 1)">
+              <button type="button" class="remove" [attr.aria-label]="'移除細節圖 ' + (i + 1)"
+                      (click)="removeDetailImage(i)">×</button>
+            </div>
+          </div>
+          <mat-form-field>
+            <mat-label>細節圖片路徑 (一行一張，可手動編輯)</mat-label>
+            <textarea matInput formControlName="detailImages" rows="2"></textarea>
+            <mat-error *ngIf="c.detailImages.hasError('tooManyLines')">最多 10 張</mat-error>
+          </mat-form-field>
+        </div>
 
         <div class="actions">
           <button mat-raised-button color="primary" type="submit" [disabled]="saving">

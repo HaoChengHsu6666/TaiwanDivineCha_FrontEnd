@@ -42,6 +42,16 @@ export class AdminProductService {
     return this.http.post<Product>(`${this.apiUrl}/${encodeURIComponent(id)}/stock`, { delta });
   }
 
+  /**
+   * 上傳商品圖片 (multipart 欄位 file) → { url: '/uploads/products/<uuid>.<ext>' }。
+   * 不要手動設定 Content-Type，讓瀏覽器帶上 multipart boundary。後端錯誤：400 (格式) / 413 (太大)。
+   */
+  uploadImage(file: File): Observable<{ url: string }> {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    return this.http.post<{ url: string }>(`${this.apiUrl}/images`, form);
+  }
+
   setActive(id: string, active: boolean): Observable<Product> {
     return this.http.put<Product>(`${this.apiUrl}/${encodeURIComponent(id)}/active`, { active });
   }

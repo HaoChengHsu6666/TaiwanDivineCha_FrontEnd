@@ -12,8 +12,24 @@
   </div>
 
   <ng-container *ngIf="product$ | async as product">
-    <div class="product-image-container">
-      <img [src]="product.imageUrl" alt="{{ product.name }}">
+    <div class="product-images">
+      <div class="product-image-container">
+        <!-- 點擊主圖開啟燈箱；以 ngFor 重建 img 讓每次切換都播放淡入效果 -->
+        <button type="button" class="main-image-button" aria-label="放大檢視圖片"
+                (click)="openLightbox(activeIndex, $any($event.currentTarget))">
+          <img *ngFor="let src of [gallery[activeIndex] || product.imageUrl]" [src]="src"
+               [alt]="product.name + ' 圖片 ' + (activeIndex + 1)">
+        </button>
+      </div>
+      <div class="thumbnail-images" *ngIf="gallery.length > 1" aria-label="商品圖片">
+        <button *ngFor="let src of gallery; let i = index" type="button" class="thumbnail"
+                [class.active]="i === activeIndex" [attr.aria-current]="i === activeIndex"
+                [attr.aria-label]="'第 ' + (i + 1) + ' 張圖片，點擊放大'"
+                (mouseenter)="setActive(i)" (focus)="setActive(i)"
+                (click)="openLightbox(i, $any($event.currentTarget))">
+          <img [src]="src" alt="" loading="lazy">
+        </button>
+      </div>
     </div>
     <div class="product-info">
       <h1>{{ product.name }}</h1>

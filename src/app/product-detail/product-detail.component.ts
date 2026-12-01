@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, ComponentRef, OnDestroy, OnInit, ViewContainerRef } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { ProductService } from '../core/services/product.service';
 import { LOW_STOCK_THRESHOLD, Product, categoryLabel } from '../core/models/product.model';
@@ -14,7 +14,7 @@ import { MatSnackBar } from '@angular/material/snack-bar'; // Import MatSnackBar
   templateUrl: './product-detail.component.html',
   styleUrls: ['./product-detail.component.scss']
 })
-export class ProductDetailComponent implements OnInit {
+export class ProductDetailComponent implements OnInit, OnDestroy {
 
   product$: Observable<Product | undefined> = EMPTY;
   quantity: number = 1; // Default quantity for adding to cart
@@ -26,12 +26,20 @@ export class ProductDetailComponent implements OnInit {
   readonly lowStock = LOW_STOCK_THRESHOLD;
   readonly categoryLabel = categoryLabel;
 
+  /** 圖庫：主圖 + 細節圖 (去除重複與空值)。 */
+  gallery: string[] = [];
+  activeIndex = 0;
+  private productName = '';
+  /** 燈箱為 standalone 元件，第一次點擊才動態載入 (不進初始 bundle)。 */
+  private lightboxRef?: ComponentRef<{ closed: { subscribe(fn: (index: number) => void): unknown } }>;
+
   constructor(
     private route: ActivatedRoute,
     private productService: ProductService,
     private location: Location,
     private cartService: CartService, // Inject CartService
-    private snackBar: MatSnackBar // Inject MatSnackBar
+    private snackBar: MatSnackBar, // Inject MatSnackBar
+    private viewContainer: ViewContainerRef
   ) { }
 
   ngOnInit(): void {
@@ -50,12 +58,54 @@ export class ProductDetailComponent implements OnInit {
         this.loading = false;
         this.notFound = !product; // 不存在或已下架
         if (product) {
+          this.gallery = [...new Set([product.imageUrl, ...(product.detailImages ?? [])].filter(src => !!src?.trim()))];
+          this.activeIndex = 0;
+          this.productName = product.name;
           this.basePrice = product.price;
           this.quantity = 1;
           this.calculatePrice();
         }
       })
     );
+  }
+
+  ngOnDestroy(): void {
+    this.lightboxRef?.destroy();
+  }
+
+  /** 縮圖滑過 / 取得焦點 / 點擊時切換主圖。 */
+  setActive(index: number): void {
+    this.activeIndex = index;
+  }
+
+  /** 開啟燈箱 (動態 import standalone 元件)；關閉時同步主圖並把焦點還給觸發的元素。 */
+  openLightbox(index: number, trigger?: HTMLElement): void {
+    if (this.lightboxRef || this.gallery.length === 0) {
+      return;
+    }
+    this.activeIndex = index;
+    import('../shared/image-lightbox/image-lightbox.component').then(({ ImageLightboxComponent }) => {
+      if (this.lightboxRef) {
+        return;
+      }
+      const ref = this.viewContainer.createComponent(ImageLightboxComponent);
+      ref.setInput('images', this.gallery);
+      ref.setInput('startIndex', index);
+      ref.setInput('alt', this.productName);
+      ref.instance.closed.subscribe(lastIndex => {
+        ref.destroy();
+        this.lightboxRef = undefined;
+        // 焦點回到「最後檢視那張」的縮圖 (從縮圖開啟時)；縮圖取得焦點會同步主圖
+        const thumbs = trigger?.classList.contains('thumbnail')
+          ? trigger.parentElement?.querySelectorAll<HTMLElement>('.thumbnail')
+          : undefined;
+        (thumbs?.[lastIndex] ?? trigger)?.focus();
+        this.activeIndex = lastIndex;
+      });
+      this.lightboxRef = ref;
+    }).catch(() => {
+      this.snackBar.open('無法開啟圖片檢視，請重新整理頁面後再試。', '關閉', { duration: 4000 });
+    });
   }
 
   calculatePrice(): void {

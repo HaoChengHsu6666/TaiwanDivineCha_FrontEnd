@@ -1,0 +1,23 @@
+<div class="lightbox" role="dialog" aria-modal="true"
+     [attr.aria-label]="alt + ' 圖片 ' + (index + 1) + ' / ' + images.length"
+     (click)="close()">
+  <button #closeButton type="button" class="lb-btn lb-close" aria-label="關閉" (click)="close(); $event.stopPropagation()">×</button>
+
+  <button *ngIf="hasMany" type="button" class="lb-btn lb-prev" aria-label="上一張"
+          (click)="prev(); $event.stopPropagation()">‹</button>
+
+  <figure class="lb-stage">
+    <img *ngIf="shownSrc && !error" [src]="shownSrc" [alt]="alt + ' 圖片 ' + (index + 1)"
+         [class.dimmed]="loading" (click)="$event.stopPropagation()">
+    <div *ngIf="loading" class="lb-spinner" role="status" aria-label="圖片載入中"></div>
+    <div *ngIf="error" class="lb-error" role="alert" (click)="$event.stopPropagation()">
+      <p>圖片載入失敗</p>
+      <button type="button" class="lb-retry" (click)="retry()">重試</button>
+    </div>
+  </figure>
+
+  <button *ngIf="hasMany" type="button" class="lb-btn lb-next" aria-label="下一張"
+          (click)="next(); $event.stopPropagation()">›</button>
+
+  <p *ngIf="hasMany" class="lb-counter" aria-live="polite">{{ index + 1 }} / {{ images.length }}</p>
+</div>

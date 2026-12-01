@@ -18,6 +18,14 @@ export const PRODUCT_LIMITS = {
   featureMax: 50,     // 每項特色最多 50 字
 } as const;
 
+/** 圖片上傳 (後端 ProductImageStorage + spring.servlet.multipart.max-file-size)，兩邊需一致。 */
+export const IMAGE_UPLOAD = {
+  accept: 'image/jpeg,image/png,image/webp',
+  types: ['image/jpeg', 'image/png', 'image/webp'],
+  maxBytes: 5 * 1024 * 1024,
+  maxMb: 5,
+} as const;
+
 /** 多行文字 → 清單 (一行一項，去除空白行)。 */
 export function linesToList(text: string): string[] {
   return text.split('\n').map(line => line.trim()).filter(line => line.length > 0);
