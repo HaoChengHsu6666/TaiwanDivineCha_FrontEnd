@@ -9,7 +9,7 @@
     <div *ngFor="let product of products" class="product-card">
       <a [routerLink]="['/product', product.id]" class="product-link">
         <div class="product-image-container">
-          <img [src]="product.imageUrl" alt="{{ product.name }}">
+          <img [src]="product.imageUrl | assetUrl" alt="{{ product.name }}">
         </div>
         <div class="product-content">
           <h3>{{ product.name }}</h3>

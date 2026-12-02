@@ -1,3 +1,4 @@
+import { AssetUrlPipe } from './shared/asset-url.pipe';
 import { NgModule } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
 import { AppRoutingModule } from './app-routing.module';
@@ -60,6 +61,7 @@ import { OrderCompleteComponent } from './order-complete/order-complete.componen
   ],
   imports: [
     BrowserModule,
+    AssetUrlPipe,
     AppRoutingModule,
     FormsModule,
     HttpClientModule,

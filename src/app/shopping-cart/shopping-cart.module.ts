@@ -1,3 +1,4 @@
+import { AssetUrlPipe } from '../shared/asset-url.pipe';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ShoppingCartComponent } from './shopping-cart.component';
@@ -11,7 +12,8 @@ import { MatButtonModule } from '@angular/material/button';
   imports: [
     CommonModule,
     MatIconModule,
-    MatButtonModule
+    MatButtonModule,
+    AssetUrlPipe
   ],
   exports: [
     ShoppingCartComponent

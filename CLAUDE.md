@@ -83,7 +83,15 @@ Angular 17 (NgModule-based, **not** standalone) storefront for a Taiwanese tea b
   - `ProductService` calls the public `GET /api/products` (`environment.apiUrl`). It only returns active products, and `getProductById` maps a 404 (unknown or delisted) to `undefined`. The old hardcoded mock data is gone; the catalog lives in the database (seed: backend `sql/product.sql`).
   - `AdminProductService` calls `/api/admin/products` (ADMIN only).
 - **Backend security expectations**: public (no JWT) endpoints are login, register, captcha, check-email, forgot-password, reset-password, validate-reset-token, `/api/contactUs`, and product GETs. Everything else returns **401** without a valid `Authorization` header, and **403** when logged in without the required role. Login failures return `{message}`: 401 for a wrong captcha or credentials, 403 for an unverified email. Backend CORS only allows the backend's configured `FRONTEND_URL` (default `http://localhost:4200`), which matters for the services that bypass the proxy.
-- **Environments**: the production configuration in `angular.json` replaces `environment.ts` with `environment.prod.ts`. Both use `apiUrl: '/api'`.
-  - In dev, `proxy.conf.json` forwards `/api` to `:8080`.
-  - In production, a reverse proxy (e.g. nginx) should forward `/api/**` **and `/uploads/**`** (uploaded product images) to Spring Boot on the same origin, so no CORS is needed.
-  - If the backend lives on another domain, set a full URL in `environment.prod.ts` and set the backend's `FRONTEND_URL` to the frontend origin for CORS.
+- **Environments**: the production configuration in `angular.json` replaces `environment.ts` with `environment.prod.ts`.
+  - **Dev:** `environment.ts` uses `apiUrl: '/api'`, and `proxy.conf.json` forwards `/api` and `/uploads` to `:8080`.
+  - **Production:** the app is deployed on **Vercel** with the backend on Render or Railway. `environment.prod.ts` holds the **absolute** backend URL (`https://taiwan-divine-cha-api.onrender.com/api`, a placeholder to replace with the real one). The backend's `FRONTEND_URL`/`CORS_ALLOWED_ORIGINS` must allow the Vercel origin.
+  - **Same-origin alternative:** set `apiUrl` back to `'/api'` and have a reverse proxy forward `/api/**` and `/uploads/**`.
+- **Image URLs:** product images are stored as `assets/...` (bundled) or `/uploads/...` (uploaded to the backend). **Every `<img>` showing a product, cart or order image must use the `assetUrl` pipe** (`shared/asset-url.pipe.ts`, standalone, imported in `AppModule`, `ShoppingCartModule` and `AdminModule`).
+  - The pipe calls `core/utils/asset-url.ts` `resolveAssetUrl()`. When `apiUrl` is absolute it prefixes `/uploads/...` with the backend origin (the `apiUrl` minus `/api`); everything else passes through unchanged.
+  - Code that loads images outside a template (the lightbox's `new Image()`) calls `resolveAssetUrl()` directly.
+  - Form values keep the relative path, since that is what the backend stores.
+- **Captcha across origins:** `AuthService.getCaptchaImageUrl()` reads the `X-Captcha-Id` response header (`observe: 'response'`), and `login()` adds it to the body as `captchaId`. Cross-origin, the backend's `captchaId` cookie is a third-party cookie that browsers block.
+- **Vercel:** `vercel.json` sets `npm ci` / `npm run build` with output `dist/taiwan-divine-cha/browser` (the application builder writes a `browser/` subfolder).
+  - It rewrites every path to `/index.html`, so deep links like `/admin/orders` survive a refresh. Real files are served before rewrites apply.
+  - Hashed JS, CSS and fonts get an immutable 1-year cache, and `index.html` gets `no-cache`.

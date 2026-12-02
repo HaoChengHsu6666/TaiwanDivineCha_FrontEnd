@@ -105,7 +105,7 @@
           </div>
           <div class="thumbs" *ngIf="detailImageList.length > 0">
             <div class="thumb" *ngFor="let url of detailImageList; let i = index">
-              <img [src]="url" [alt]="'細節圖 ' + (i + 1)">
+              <img [src]="url | assetUrl" [alt]="'細節圖 ' + (i + 1)">
               <button type="button" class="remove" [attr.aria-label]="'移除細節圖 ' + (i + 1)"
                       (click)="removeDetailImage(i)">×</button>
             </div>
@@ -126,7 +126,7 @@
 
       <aside class="side">
         <div class="panel preview" *ngIf="c.imageUrl.value">
-          <img [src]="c.imageUrl.value" alt="主圖預覽">
+          <img [src]="c.imageUrl.value | assetUrl" alt="主圖預覽">
         </div>
 
         <div class="panel" *ngIf="product">

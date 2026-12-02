@@ -1,3 +1,4 @@
+import { AssetUrlPipe } from '../shared/asset-url.pipe';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule } from '@angular/forms';
@@ -36,6 +37,7 @@ import { AdminUserListComponent } from './admin-user-list/admin-user-list.compon
     MatInputModule,
     MatSelectModule,
     MatProgressSpinnerModule,
+    AssetUrlPipe,
   ]
 })
 export class AdminModule { }

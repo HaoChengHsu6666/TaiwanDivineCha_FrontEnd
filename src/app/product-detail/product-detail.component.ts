@@ -8,6 +8,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Location } from '@angular/common';
 import { CartService } from '../core/services/cart.service'; // Import CartService
 import { MatSnackBar } from '@angular/material/snack-bar'; // Import MatSnackBar
+import { resolveAssetUrl } from '../core/utils/asset-url';
 
 @Component({
   selector: 'app-product-detail',
@@ -89,7 +90,7 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
         return;
       }
       const ref = this.viewContainer.createComponent(ImageLightboxComponent);
-      ref.setInput('images', this.gallery);
+      ref.setInput('images', this.gallery.map(src => resolveAssetUrl(src)));
       ref.setInput('startIndex', index);
       ref.setInput('alt', this.productName);
       ref.instance.closed.subscribe(lastIndex => {

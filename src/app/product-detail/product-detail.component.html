@@ -17,7 +17,7 @@
         <!-- 點擊主圖開啟燈箱；以 ngFor 重建 img 讓每次切換都播放淡入效果 -->
         <button type="button" class="main-image-button" aria-label="放大檢視圖片"
                 (click)="openLightbox(activeIndex, $any($event.currentTarget))">
-          <img *ngFor="let src of [gallery[activeIndex] || product.imageUrl]" [src]="src"
+          <img *ngFor="let src of [gallery[activeIndex] || product.imageUrl]" [src]="src | assetUrl"
                [alt]="product.name + ' 圖片 ' + (activeIndex + 1)">
         </button>
       </div>
@@ -27,7 +27,7 @@
                 [attr.aria-label]="'第 ' + (i + 1) + ' 張圖片，點擊放大'"
                 (mouseenter)="setActive(i)" (focus)="setActive(i)"
                 (click)="openLightbox(i, $any($event.currentTarget))">
-          <img [src]="src" alt="" loading="lazy">
+          <img [src]="src | assetUrl" alt="" loading="lazy">
         </button>
       </div>
     </div>

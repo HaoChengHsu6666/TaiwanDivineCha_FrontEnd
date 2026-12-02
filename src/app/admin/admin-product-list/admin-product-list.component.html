@@ -38,7 +38,7 @@
       </thead>
       <tbody>
         <tr *ngFor="let p of products" [class.inactive]="!p.active">
-          <td><img [src]="p.imageUrl" [alt]="p.name" class="thumb"></td>
+          <td><img [src]="p.imageUrl | assetUrl" [alt]="p.name" class="thumb"></td>
           <td>
             <a [routerLink]="['/admin/products', p.id]">{{ p.name }}</a><br>
             <small>{{ p.id }}</small>

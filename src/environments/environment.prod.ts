@@ -3,8 +3,9 @@
 
 export const environment = {
   production: true,
-  // 預設前後端同網域：由反向代理 (例如 nginx) 把 /api/** 轉給 Spring Boot，與開發時的 proxy.conf.json 相同，
-  // 不需要 CORS。若後端部署在不同網域，改成完整網址 (例如 'https://api.example.com/api')，
-  // 並把後端的 FRONTEND_URL 設成前端網址，CORS 才會放行。
-  apiUrl: '/api'
+  // 前後端分開部署 (前端 Vercel、後端 Render / Railway)：後端 API 的完整網址，**部署前改成實際的後端網址**。
+  // 後端要把 FRONTEND_URL (或 CORS_ALLOWED_ORIGINS) 設成前端網址，CORS 才會放行。
+  // 上傳的圖片 (/uploads/...) 會自動指向同一個後端 (core/utils/asset-url.ts)。
+  // 若改回同網域部署 (反向代理把 /api/** 與 /uploads/** 轉給後端)，這裡改回 '/api' 即可。
+  apiUrl: 'https://taiwan-divine-cha-api.onrender.com/api'
 };

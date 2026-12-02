@@ -21,6 +21,11 @@ interface RegisterResponse {
 })
 export class AuthService {
   private apiUrl = environment.apiUrl + '/auth';
+  /**
+   * 最近一次 GET /captcha 回應標頭 X-Captcha-Id 的值，登入時一起送出。
+   * 前後端不同網域 (Vercel + Render) 時 captchaId cookie 屬於第三方 cookie 會被瀏覽器擋下，所以不能只靠 cookie。
+   */
+  private captchaId: string | null = null;
 
   constructor(private http: HttpClient) { }
 
@@ -61,7 +66,9 @@ export class AuthService {
    * 假設後端 /api/auth/captcha 返回一個圖片 URL (data:image/png;base64,...)
    */
   getCaptchaImageUrl(): Observable<string> {
-    return this.http.get(`${this.apiUrl}/captcha`, { responseType: 'text' }).pipe( // 假設後端直接返回 base64 字串或 URL
+    return this.http.get(`${this.apiUrl}/captcha`, { responseType: 'text', observe: 'response' }).pipe(
+      tap(res => this.captchaId = res.headers.get('X-Captcha-Id')),
+      map(res => res.body ?? ''),
       map(response => {
         // 如果後端返回的是 base64 編碼的圖片字串，您需要確保它是 'data:image/png;base64,' 開頭
         // 否則，如果後端直接返回圖片 URL，則直接返回 response
@@ -81,7 +88,8 @@ export class AuthService {
    * 後端 API 應返回包含 JWT Token 的 AuthResponse
    */
   login(credentials: { email: string, password: string, captcha: string}): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>(`${this.apiUrl}/login`, credentials).pipe(
+    const body = this.captchaId ? { ...credentials, captchaId: this.captchaId } : credentials;
+    return this.http.post<AuthResponse>(`${this.apiUrl}/login`, body).pipe(
       tap(response => {
         if (response && response.token) {
           localStorage.setItem('token', response.token);
