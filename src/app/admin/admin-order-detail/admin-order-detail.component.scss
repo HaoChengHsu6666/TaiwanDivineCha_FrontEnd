@@ -1,3 +1,5 @@
+@use 'breakpoints' as bp;
+
 .admin-order {
   max-width: 1000px;
   margin: 20px auto;
@@ -16,11 +18,12 @@
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); // 窄螢幕自動變單欄
   gap: 16px;
 }
 
 .panel {
+  overflow-wrap: anywhere; // 長 Email / 地址換行
   background: #fff;
   padding: 12px 16px;
   margin-bottom: 16px;
@@ -65,3 +68,18 @@ table {
 }
 
 mat-spinner { margin: 40px auto; }
+
+@include bp.mobile {
+  .admin-order { margin-top: 12px; padding: 0 12px; }
+
+  h2 { font-size: 1.3em; }
+
+  .panel { padding: 12px; }
+
+  mat-form-field { max-width: 100%; }
+
+  .actions button {
+    flex: 1 1 auto;
+    min-height: 44px;
+  }
+}

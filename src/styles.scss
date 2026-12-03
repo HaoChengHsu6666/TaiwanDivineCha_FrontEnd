@@ -1,8 +1,27 @@
+// RWD 斷點見 src/styles/_breakpoints.scss (手機 < 768px｜平板 768–1023px｜桌機 >= 1024px)
+
+/* 寬度含 padding 與邊框：width: 100% 的輸入框、卡片加上 padding 後不會撐出容器 */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
 html, body {
   height: 100%;
   margin: 0;
   font-family: Roboto, "Helvetica Neue", sans-serif;
   scroll-behavior: smooth; // 平滑捲動
+  /* 任何頁面都不出現水平捲軸或右側空白。用 clip 而非 hidden：
+     clip 不會讓 body 變成捲動容器，Material 對話框鎖定捲動與 sticky 標頭都不受影響 */
+  overflow-x: clip;
+}
+
+img, video {
+  max-width: 100%;
+}
+
+/* 表格儲存格例外：自動寬度的儲存格裡，百分比上限會把固定寬度的縮圖壓成 0 寬 */
+td img, th img {
+  max-width: none;
 }
 
 /* 確保 router-outlet 的內容從導覽列下方開始 */

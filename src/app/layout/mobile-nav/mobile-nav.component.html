@@ -1,0 +1,15 @@
+<div class="drawer-backdrop" *ngIf="open" (click)="closed.emit()"></div>
+<nav id="mobile-drawer" class="mobile-drawer" [class.open]="open" aria-label="主選單" (click)="onClick($event)">
+  <p class="drawer-welcome">{{ welcomeMessage }}</p>
+  <a routerLink="/">首頁</a>
+  <p class="drawer-heading">來品神茶</p>
+  <a [routerLink]="['/products']" [queryParams]="{ category: '綠茶' }">綠茶</a>
+  <a [routerLink]="['/products']" [queryParams]="{ category: '青茶' }">青茶</a>
+  <a [routerLink]="['/products']" [queryParams]="{ category: '烏龍茶' }">烏龍茶</a>
+  <a [routerLink]="['/products']" [queryParams]="{ category: '紅茶' }">紅茶</a>
+  <a [routerLink]="['/products']">所有茶品</a>
+  <a routerLink="/contact-us" class="top-level">聯絡我們</a>
+  <p class="drawer-heading">關於好神</p>
+  <a routerLink="/brand-story">品牌故事</a>
+  <a routerLink="/faq">常見問題</a>
+</nav>

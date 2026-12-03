@@ -1,5 +1,7 @@
+@use 'breakpoints' as bp;
+
 .store-picker {
-  min-height: 360px;
+  min-height: min(360px, 50vh); // 橫向手機高度不足時不撐破視窗
 }
 
 .chain-tabs {
@@ -77,3 +79,16 @@
 .error { color: #c62828; }
 .chosen { margin-right: auto; color: #3f51b5; }
 mat-spinner { margin: 24px auto; }
+
+// 手機：縣市 / 行政區各半寬、關鍵字整列，按鈕 44px 高，「已選」獨立一行
+@include bp.mobile {
+  .chain-tabs button { min-height: 44px; }
+
+  .filters {
+    mat-form-field { flex: 1 1 calc(50% - 6px); width: auto; }
+    .keyword { flex-basis: 100%; min-width: 0; }
+  }
+
+  .store { min-height: 48px; }
+  .chosen { flex-basis: 100%; margin: 0 0 8px; }
+}

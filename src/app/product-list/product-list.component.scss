@@ -1,3 +1,5 @@
+@use 'breakpoints' as bp;
+
 :host {
   display: block; /* 確保 :host 是一個區塊元素 */
   min-height: 100vh; /* 確保 :host 至少佔據整個視窗高度 */
@@ -146,4 +148,40 @@ h2 {
 .action-button[disabled] {
   background-color: #cccccc;
   cursor: not-allowed;
+}
+
+// 手機：兩欄卡片，圖片隨卡片寬度縮放，兩顆按鈕上下排列 (各 44px 高)
+@include bp.mobile {
+  .product-list-container {
+    padding: 16px 12px;
+    border-radius: 0;
+  }
+
+  .product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .product-image-container {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+  }
+
+  .product-content {
+    padding: 10px 8px;
+
+    h3 { font-size: 1em; }
+  }
+
+  .product-actions {
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .action-button {
+    margin: 0;
+    min-height: 44px;
+  }
 }

@@ -101,6 +101,8 @@ export class ForgotPasswordComponent implements OnInit {
   goToLogin(): void {
     this.router.navigate(['/']).then(() => { // 導航回根路徑或您打開 AuthModal 的路徑
       this.dialog.open(AuthModalComponent, {
+        width: '450px',
+        maxWidth: '95vw', // 與導覽列開啟的登入視窗相同，手機上幾乎滿版
         data: { selectedTabIndex: 0 } // 打開登入頁籤
       });
     });

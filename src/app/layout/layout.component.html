@@ -1,5 +1,11 @@
 <mat-toolbar class="main-toolbar">
   <div class="navbar-left">
+    <!-- 手機 (< 768px)：導覽連結收進左側抽屜選單 -->
+    <button mat-icon-button class="menu-toggle" type="button" aria-controls="mobile-drawer"
+            [attr.aria-expanded]="isDrawerOpen" [attr.aria-label]="isDrawerOpen ? '關閉選單' : '開啟選單'"
+            (click)="toggleDrawer()">
+      <mat-icon>{{ isDrawerOpen ? 'close' : 'menu' }}</mat-icon>
+    </button>
     <a routerLink="/" class="logo-link">
       <img src="assets/index/logo.png" alt="好神茶廠" class="logo-image">
     </a>
@@ -25,18 +31,17 @@
   </div>
 
   <div class="navbar-right">
-    <span *ngIf="!authService.isLoggedIn()" class="welcome-message">您好茶友，加入好神茶幫選購好茶</span>
-    <span *ngIf="authService.isLoggedIn()" class="welcome-message">好神茶友歡迎您，開始挑選您的上品好茶</span>
-    <button mat-icon-button (click)="toggleSearchOverlay()">
+    <span class="welcome-message">{{ welcomeMessage }}</span>
+    <button mat-icon-button aria-label="搜尋" (click)="toggleSearchOverlay()">
       <mat-icon>search</mat-icon>
     </button>
-    <button mat-icon-button routerLink="/cart">
+    <button mat-icon-button aria-label="購物車" routerLink="/cart">
       <mat-icon>shopping_cart</mat-icon>
     </button>
 
-    <button mat-icon-button *ngIf="!authService.isLoggedIn()" (click)="openAuthModal(0)"> <mat-icon>person_outline</mat-icon>
+    <button mat-icon-button *ngIf="!authService.isLoggedIn()" aria-label="登入" (click)="openAuthModal(0)"> <mat-icon>person_outline</mat-icon>
     </button>
-    <button mat-icon-button *ngIf="authService.isLoggedIn()" [matMenuTriggerFor]="userMenu"> <mat-icon>person</mat-icon>
+    <button mat-icon-button *ngIf="authService.isLoggedIn()" aria-label="個人中心" [matMenuTriggerFor]="userMenu"> <mat-icon>person</mat-icon>
     </button>
     <mat-menu #userMenu="matMenu">
       <button mat-menu-item routerLink="/personal-center">個人中心</button>
@@ -48,10 +53,13 @@
   </div>
 </mat-toolbar>
 
+<!-- 手機抽屜選單 (< 768px)：與桌機導覽列相同的連結 -->
+<app-mobile-nav [open]="isDrawerOpen" [welcomeMessage]="welcomeMessage" (closed)="closeDrawer()"></app-mobile-nav>
+
 <div class="search-overlay" [class.active]="isSearchOverlayActive">
   <div class="search-backdrop" (click)="toggleSearchOverlay()"></div>
   <div class="search-panel">
-    <button mat-icon-button class="close-button" (click)="toggleSearchOverlay()">
+    <button mat-icon-button class="close-button" aria-label="關閉搜尋" (click)="toggleSearchOverlay()">
       <mat-icon>close</mat-icon>
     </button>
     <div class="search-input-container">
@@ -60,7 +68,7 @@
         (ngModelChange)="searchTerm = $event; onSearchInput()"
         (keyup.enter)="executeSearch()"
         class="search-input">
-      <button mat-icon-button class="search-button" (click)="executeSearch()">
+      <button mat-icon-button class="search-button" aria-label="搜尋" (click)="executeSearch()">
         <mat-icon>search</mat-icon>
       </button>
     </div>

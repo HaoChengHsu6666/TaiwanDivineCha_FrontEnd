@@ -1,4 +1,4 @@
-/* personal-center.component.scss */
+@use 'breakpoints' as bp;
 
 .personal-center-container {
   display: flex;
@@ -6,11 +6,6 @@
   gap: 40px; /* Space between left and right sections */
   max-width: 1200px;
   margin: 0 auto; /* Center the container */
-
-  @media (max-width: 768px) {
-    flex-direction: column;
-    gap: 20px;
-  }
 }
 
 .left-section, .right-section {
@@ -180,4 +175,27 @@ h3 {
 
 .required {
   color: #d32f2f;
+}
+
+// 手機：左右兩欄改上下排列，內距縮小，儲存鈕滿版
+@include bp.mobile {
+  .personal-center-container {
+    flex-direction: column;
+    gap: 16px;
+    padding: 12px;
+  }
+
+  .left-section,
+  .right-section { padding: 16px; }
+
+  .left-section { gap: 8px; }
+
+  h2 {
+    font-size: 20px;
+    margin-bottom: 12px;
+  }
+
+  .save-button { min-height: 48px; }
+
+  .subscribe-button { min-height: 44px; }
 }

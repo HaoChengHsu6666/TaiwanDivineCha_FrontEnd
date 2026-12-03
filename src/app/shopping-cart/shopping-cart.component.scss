@@ -1,3 +1,6 @@
+@use 'breakpoints' as bp;
+@use 'tables';
+
 .shopping-cart-container {
   padding: 20px;
   max-width: 1200px;
@@ -112,4 +115,78 @@ h2 {
   color: #777;
   font-size: 1.2em;
   padding: 50px 0;
+}
+
+// 手機：每個商品一張卡片 (縮圖在左、明細在右、刪除鈕在右上角)，結帳按鈕滿版
+@include bp.mobile {
+  .shopping-cart-container {
+    margin: 0;
+    padding: 16px 12px;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  h2 { margin-bottom: 16px; }
+
+  .cart-table {
+    @include tables.stacked;
+
+    tr {
+      position: relative;
+      display: grid;
+      grid-template-columns: 72px minmax(0, 1fr);
+      column-gap: 12px;
+    }
+
+    td:first-child {
+      grid-row: span 6;
+      align-items: flex-start;
+      padding: 4px 0 0;
+    }
+
+    td:nth-child(2) {
+      display: block;
+      min-height: 44px; // 與刪除鈕同高，下一列 (分類) 才不會被刪除鈕蓋住
+      padding-right: 52px; // 讓出右上角的刪除鈕
+      text-align: left;
+      font-weight: bold;
+    }
+
+    .product-thumbnail {
+      width: 72px;
+      height: 72px;
+    }
+
+    .quantity-control {
+      button {
+        min-width: 44px;
+        min-height: 44px;
+      }
+
+      span { margin: 0 4px; }
+    }
+
+    .delete-cell {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      padding: 0;
+    }
+
+    .delete-button {
+      width: 44px;
+      height: 44px;
+      padding: 0;
+    }
+  }
+
+  .cart-summary {
+    margin-top: 16px;
+    text-align: center;
+
+    button {
+      width: 100%;
+      min-height: 48px;
+    }
+  }
 }

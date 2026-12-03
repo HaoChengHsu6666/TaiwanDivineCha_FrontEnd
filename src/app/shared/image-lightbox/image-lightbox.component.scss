@@ -1,3 +1,5 @@
+@use 'breakpoints' as bp;
+
 .lightbox {
   position: fixed;
   inset: 0;
@@ -99,4 +101,32 @@
 
 @media (prefers-reduced-motion: reduce) {
   .lb-stage img { animation: none; transition: none; }
+}
+
+// 手機：圖片幾乎滿版，上一張 / 下一張移到圖片下方 (與計數同一列)，不遮住圖片
+@include bp.mobile {
+  .lb-stage,
+  .lb-stage img {
+    max-width: 96vw;
+    max-height: 72vh;
+  }
+
+  .lb-close {
+    top: 8px;
+    right: 8px;
+  }
+
+  .lb-prev,
+  .lb-next {
+    top: auto;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    width: 64px;
+    height: 48px;
+    transform: none;
+  }
+
+  .lb-prev { left: 12px; }
+  .lb-next { right: 12px; }
+
+  .lb-counter { bottom: calc(24px + env(safe-area-inset-bottom)); }
 }

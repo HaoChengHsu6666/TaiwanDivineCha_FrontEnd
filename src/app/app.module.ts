@@ -1,4 +1,6 @@
 import { AssetUrlPipe } from './shared/asset-url.pipe';
+import { ContactFabComponent } from './shared/contact-fab/contact-fab.component';
+import { MobileNavComponent } from './layout/mobile-nav/mobile-nav.component';
 import { NgModule } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
 import { AppRoutingModule } from './app-routing.module';
@@ -62,6 +64,8 @@ import { OrderCompleteComponent } from './order-complete/order-complete.componen
   imports: [
     BrowserModule,
     AssetUrlPipe,
+    ContactFabComponent, // 首頁右下角聯絡按鈕 (standalone)
+    MobileNavComponent, // 手機抽屜選單 (standalone)
     AppRoutingModule,
     FormsModule,
     HttpClientModule,

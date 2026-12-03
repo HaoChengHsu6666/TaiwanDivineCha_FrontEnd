@@ -67,6 +67,7 @@ export class ProductListComponent implements OnInit {
   openOptionsDialog(product: Product): void {
     const dialogRef = this.dialog.open(ProductOptionsComponent, {
       width: '400px',
+      maxWidth: '95vw', // 手機上不超出畫面 (Material 預設上限 80vw)
       data: { product }
     });
 

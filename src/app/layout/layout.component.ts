@@ -1,10 +1,10 @@
 // src/app/layout/layout.component.ts
-import { Component, OnInit } from '@angular/core';
+import { Component, HostListener, OnInit } from '@angular/core';
 import { ProductService } from '../core/services/product.service';
 import { Product, matchesSearch } from '../core/models/product.model';
 import { Observable, of, Subject } from 'rxjs';
-import { debounceTime, distinctUntilChanged, switchMap } from 'rxjs/operators';
-import { Router } from '@angular/router';
+import { debounceTime, distinctUntilChanged, filter, switchMap } from 'rxjs/operators';
+import { NavigationStart, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog'; // 導入 MatDialog
 import { AuthModalComponent } from '../auth/auth-modal/auth-modal.component'; // 導入 AuthModalComponent
 import { AuthService } from '../core/services/auth.service'; // 導入 AuthService (用於檢查登入狀態)
@@ -18,6 +18,8 @@ import { AuthService } from '../core/services/auth.service'; // 導入 AuthServi
 export class LayoutComponent implements OnInit {
 
   isSearchOverlayActive: boolean = false;
+  /** 手機 (< 768px) 抽屜選單是否展開 */
+  isDrawerOpen = false;
   searchTerm: string = '';
   allProducts: Product[] = [];
   filteredProducts: Product[] = [];
@@ -32,6 +34,9 @@ export class LayoutComponent implements OnInit {
   ) { }
 
   ngOnInit(): void {
+    // 任何換頁 (含使用者選單、搜尋結果) 都收合手機抽屜；LayoutComponent 與整個 App 同生命週期
+    this.router.events.pipe(filter(e => e instanceof NavigationStart)).subscribe(() => this.closeDrawer());
+
     // 搜尋框的即時建議：先載入一次上架商品 (失敗時建議清單為空，不影響其他功能)
     this.productService.getProducts().subscribe({
       next: products => this.allProducts = products,
@@ -47,7 +52,28 @@ export class LayoutComponent implements OnInit {
     });
   }
 
+  /** 導覽列與手機抽屜共用的歡迎詞 (手機 / 平板的導覽列放不下，改顯示在抽屜頂端) */
+  get welcomeMessage(): string {
+    return this.authService.isLoggedIn()
+      ? '好神茶友歡迎您，開始挑選您的上品好茶'
+      : '您好茶友，加入好神茶幫選購好茶';
+  }
+
+  toggleDrawer(): void {
+    this.isDrawerOpen = !this.isDrawerOpen;
+  }
+
+  closeDrawer(): void {
+    this.isDrawerOpen = false;
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    this.closeDrawer();
+  }
+
   toggleSearchOverlay(): void {
+    this.closeDrawer();
     this.isSearchOverlayActive = !this.isSearchOverlayActive;
     if (!this.isSearchOverlayActive) {
       this.searchTerm = '';
@@ -83,8 +109,10 @@ export class LayoutComponent implements OnInit {
 
   // 打開認證模態框
   openAuthModal(tabIndex: number = 0): void {
+    this.closeDrawer();
     this.dialog.open(AuthModalComponent, {
       width: '450px', // 模態框寬度
+      maxWidth: '95vw', // 手機上幾乎滿版 (Material 預設上限 80vw 太窄)
       data: { selectedTabIndex: tabIndex } // 傳遞數據以預設打開登入(0)或註冊(1)頁籤
     });
   }

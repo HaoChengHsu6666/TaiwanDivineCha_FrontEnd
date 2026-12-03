@@ -1,4 +1,5 @@
-// src/app/auth/auth-modal/auth-modal.component.scss
+@use 'breakpoints' as bp;
+
 .tab-content {
   padding: 20px;
   form {
@@ -91,5 +92,33 @@ mat-dialog-title {
     &:hover {
       background-color: #e0e0e0;
     }
+  }
+}
+
+// 手機 (對話框 95vw)：取消最小寬度、縮小內距；驗證碼圖片換到輸入框下一行，不會撐出畫面
+@include bp.mobile {
+  mat-dialog-content {
+    min-width: 0;
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .tab-content {
+    padding: 16px 0;
+
+    form .forgot-password-link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      margin-top: -8px;
+    }
+  }
+
+  .captcha-container {
+    flex-wrap: wrap;
+    gap: 0 12px;
+    margin-bottom: 0;
+
+    .captcha-input-field { flex-basis: 100%; }
   }
 }

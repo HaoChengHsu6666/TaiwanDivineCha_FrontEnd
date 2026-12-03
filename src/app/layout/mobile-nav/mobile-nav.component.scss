@@ -1,0 +1,74 @@
+@use 'breakpoints' as bp;
+
+// 平板以上不顯示
+.mobile-drawer,
+.drawer-backdrop { display: none; }
+
+@include bp.mobile {
+  .drawer-backdrop {
+    display: block;
+    position: fixed;
+    inset: bp.$mobile-toolbar-height 0 0;
+    z-index: 998;
+    background: rgba(0, 0, 0, 0.4);
+  }
+
+  .mobile-drawer {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: bp.$mobile-toolbar-height;
+    bottom: 0;
+    left: 0;
+    z-index: 999;
+    width: min(300px, 82vw);
+    padding: 8px 0 24px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: #fff;
+    box-shadow: 2px 0 8px rgba(0, 0, 0, 0.2);
+    transform: translateX(-100%);
+    visibility: hidden; // 收合時連結不能被 Tab 聚焦
+    transition: transform 0.25s ease, visibility 0.25s;
+
+    &.open {
+      transform: none;
+      visibility: visible;
+    }
+
+    a {
+      display: flex;
+      align-items: center;
+      min-height: 48px;
+      padding: 0 20px 0 32px;
+      color: #333;
+      text-decoration: none;
+      font-size: 16px;
+
+      &:active,
+      &:focus-visible { background: #f1f8f1; }
+    }
+
+    a:first-of-type,
+    .top-level { padding-left: 20px; }
+  }
+
+  .drawer-welcome {
+    margin: 0 20px 8px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #eee;
+    color: #2e7d32;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .drawer-heading {
+    margin: 8px 20px 0;
+    color: #888;
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-drawer { transition: none; }
+}

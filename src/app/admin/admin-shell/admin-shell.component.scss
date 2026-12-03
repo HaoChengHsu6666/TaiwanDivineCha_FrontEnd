@@ -1,0 +1,41 @@
+@use 'breakpoints' as bp;
+
+.admin-tabs {
+  display: flex;
+  gap: 4px;
+  max-width: 1200px;
+  margin: 16px auto 0;
+  padding: 0 16px;
+  border-bottom: 1px solid #ddd;
+
+  a {
+    padding: 8px 16px;
+    color: #555;
+    text-decoration: none;
+    white-space: nowrap;
+    border-bottom: 3px solid transparent;
+
+    &.active {
+      color: #3f51b5;
+      border-bottom-color: #3f51b5;
+      font-weight: bold;
+    }
+  }
+}
+
+// 手機：三個頁籤平均分配寬度，高度 48px 方便點按
+@include bp.mobile {
+  .admin-tabs {
+    margin-top: 8px;
+    padding: 0 8px;
+
+    a {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 48px;
+      padding: 0 8px;
+    }
+  }
+}

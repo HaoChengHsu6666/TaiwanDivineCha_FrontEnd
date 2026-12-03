@@ -9,18 +9,58 @@ Angular 17 (NgModule-based, **not** standalone) storefront for a Taiwanese tea b
 ## Commands
 
 - `npm start` (`ng serve`) — dev server at http://localhost:4200, proxies `/api` → `http://localhost:8080` via `proxy.conf.json`
-- `npm run build` — production build (default config) to `dist/taiwan-divine-cha`. It swaps in `environment.prod.ts` (`fileReplacements`). Budgets: 500kb warn / 1mb error initial, 2kb warn / 4kb error per component stylesheet. The initial bundle is about 990 kB, **just under the 1 MB error**, so watch what you add to `AppModule`. Prefer standalone, lazy-loaded pages (as with `my-orders` and the store picker).
+- `npm run build` — production build (default config) to `dist/taiwan-divine-cha`. It swaps in `environment.prod.ts` (`fileReplacements`). Budgets: 500kb warn / 1mb error initial, 2kb warn / 4kb error per component stylesheet. The initial bundle is about 1012 kB. The 1 MB error limit is 1024 kB (Angular counts 1 kB as 1024 bytes), so only about 12 kB is left: watch what you add to `AppModule`. Styles of eagerly declared components are inlined into `main` (with the encapsulation attributes), so CSS added to them also grows the initial bundle. Prefer standalone, lazy-loaded pages (as with `my-orders` and the store picker).
   - **Don't** import `BrowserAnimationsModule`. `provideAnimationsAsync()` lazy-loads the animation engine, and the eager module would add about 65 kB back.
   - Material modules used only by lazy modules (Card, Tabs → `AuthModule`; List → the store picker) aren't imported in `AppModule`.
-  - The remaining warnings are the 500 kB soft limit and a few component stylesheets over 2 kB.
+  - The remaining warnings are the 500 kB soft limit and a few component stylesheets over 2 kB (all under 3.2 kB). When a stylesheet nears the 4 kB error, move a self-contained widget into its own standalone component, as with `layout/mobile-nav` and `shared/contact-fab`.
 - `npm run watch` — dev build in watch mode
 - `npm test` — Karma/Jasmine. There are currently **no spec files**, and schematics in `angular.json` set `skipTests: true`, so `ng generate` won't create them.
 - Generated components default to `standalone: false` and `scss`; declare new components in the relevant NgModule.
 
+## Responsive design (RWD)
+
+- **Breakpoints** (the only ones to use): mobile `< 768px`, tablet `768–1023px`, desktop `>= 1024px`.
+  - They are defined once in `src/styles/_breakpoints.scss` as mixins: `mobile`, `tablet`, `below-desktop`, `tablet-up`, `desktop`. It also holds `$mobile-toolbar-height` (56px).
+  - Component stylesheets use them via `@use 'breakpoints' as bp;` and `@include bp.mobile { ... }`. `angular.json` `stylePreprocessorOptions.includePaths` points at `src/styles`.
+  - Don't write raw `@media (max-width: …)` widths in components.
+- **Global rules** (`src/styles.scss`, kept tiny because it counts toward the initial bundle):
+  - `box-sizing: border-box` everywhere.
+  - `overflow-x: clip` on `html, body`. It is `clip`, not `hidden`, so the sticky mobile header and Material's dialog scroll lock keep working. Because it hides overflow instead of showing a scrollbar, check for overflowing elements by measuring them (`getBoundingClientRect().right` beyond the viewport), not by looking for a scrollbar.
+  - `img, video { max-width: 100% }`, except inside `td`/`th`: in auto-width table cells a percentage max-width collapses fixed-size thumbnails to 0px.
+- **Header** (`layout/`):
+  - Desktop shows the full nav plus the welcome text, which may wrap to two lines.
+  - Tablet hides the welcome text.
+  - Mobile:
+    - a 56px toolbar, sticky at the top with an opaque background `#e6f2e6`, the same color as the 10% green tint over white;
+    - a hamburger that opens `layout/mobile-nav` (standalone, imported in `AppModule`): a left drawer with the same links as the desktop menus plus the welcome text;
+    - the drawer closes on a link click, a backdrop click, Esc, any `NavigationStart`, and when the search overlay or login dialog opens; it is `visibility: hidden` when closed, so its links can't be tabbed to;
+    - the search overlay sits at the top at `95vw`.
+- **Tables:**
+  - Customer tables (cart, checkout summary, order complete) become one card per row on mobile, through the `tables.stacked` mixin (`src/styles/_tables.scss`). Each `<td>` needs `data-label="欄名"`; the label is shown with `::before`.
+  - Cart and checkout cards put the thumbnail in a left column (`grid-row: span N`). The cart's delete button sits in the top-right corner, so the name row has `min-height: 44px` to stay clear of it.
+  - `my-orders` items wrap to two lines.
+  - Admin tables keep their columns inside `.table-wrap { overflow-x: auto }`, and the admin filter fields go two per row with the keyword on its own row.
+- **Dialogs:** every `dialog.open(...)` sets `maxWidth: '95vw'`, because Material's default cap is 80vw. That covers the auth modal from the layout and auth pages, the product options dialog and the store picker.
+  - On mobile, the auth modal drops its 350px `min-width`, and the captcha image + refresh button wrap below the captcha input.
+- **Touch and forms (mobile):**
+  - Tap targets are at least 44px (48px for primary actions and drawer links).
+  - Text inputs use a 16px font so iOS doesn't zoom on focus.
+  - Primary buttons go full width.
+  - Checkout puts 「送出訂單」 above 「回到購物車」 (`column-reverse`).
+- **Contact buttons** (`shared/contact-fab`, standalone, home page only):
+  - Desktop shows the five buttons (phone, LINE, Facebook, Instagram, Threads).
+  - Below 1024px they collapse into one 48px toggle, and the home page adds `padding-bottom: 80px` so its last content isn't stuck under it.
+  - `z-index: 990` keeps them under the mobile drawer (998/999), the toolbar (1000) and dialogs.
+  - The buttons don't link anywhere yet; the real phone and social URLs are still missing.
+- **Manual check:**
+  - Chrome's window can't shrink below desktop width, so load the app in a same-origin `<iframe>` 375px (mobile) or 820px (tablet) wide; media queries follow the iframe's width.
+  - Logged-in and admin pages need a token in `localStorage` plus a backend (or a throwaway mock API on `:8080`).
+  - Never solve the login captcha.
+
 ## Architecture
 
 - **Modules**: `AppModule` eagerly declares almost all page components (home, product list/detail/options, brand story, FAQ, checkout, order complete, personal center, contact us, and imports Material modules directly. `StoreSelectionModalComponent` is **standalone** and loaded on demand by checkout (`import()`), so `MatList` stays out of the initial bundle; don't add it back to `AppModule`. `ShoppingCartModule` is eagerly imported. `AuthModule` is **lazy-loaded** at `/auth`, and `AdminModule` at `/admin` (behind `AdminGuard`). Neither may be imported into `AppModule`.
-- **Layout**: `AppComponent` renders only `<app-layout>`; `LayoutComponent` holds the header/nav, product search overlay, and opens `AuthModalComponent` (login/register tabs, via `MatDialog` with `data.selectedTabIndex`). Login and registration happen in this modal; there is no `/auth/login` route, even though guards redirect to it (it hits the `**` → `''` fallback).
+- **Layout**: `AppComponent` renders only `<app-layout>`; `LayoutComponent` holds the header/nav, the mobile drawer (`<app-mobile-nav>`, see **Responsive design**), the product search overlay, and opens `AuthModalComponent` (login/register tabs, via `MatDialog` with `data.selectedTabIndex`). Login and registration happen in this modal; there is no `/auth/login` route, even though guards redirect to it (it hits the `**` → `''` fallback).
 - **Routing** (`app-routing.module.ts`): `checkout`, `order-complete/:orderNumber`, `my-orders`, `personal-center`, `contact-us` are protected by `AuthGuard`. `/admin` (→ `admin/orders`, `admin/orders/:orderNumber`) is protected by `core/guards/admin.guard.ts`, which re-checks `role` through `GET /api/auth/profile`. Auth routes: `forgot-password`, `reset-password/:token`, `registration-success`.
 - **Auth flow**:
   - Registration is email only. The backend emails a link to `/auth/reset-password/:token`. `ResetPasswordComponent` posts `{token, newPassword}` to `/api/auth/reset-password`, which both sets the password and marks the email verified. Password rules (8–64 characters, upper and lower case, a digit, one of `@$!%*?&`) live in `core/validators/password-policy.ts`, which mirrors the backend `PasswordPolicy`, so change both. The login form only checks that the password is non-empty.

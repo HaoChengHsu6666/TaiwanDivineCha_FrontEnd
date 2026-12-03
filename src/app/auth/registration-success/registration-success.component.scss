@@ -1,4 +1,4 @@
-/* src/app/auth/registration-success/registration-success.component.scss */
+@use 'breakpoints' as bp;
 
 .registration-success-card {
   max-width: 500px;
@@ -34,5 +34,15 @@
         background-color: #303f9f;
       }
     }
+  }
+}
+
+// 手機：卡片貼近邊緣、內距與標題縮小
+@include bp.mobile {
+  .registration-success-card {
+    margin: 16px 12px;
+    padding: 20px 16px;
+
+    mat-card-title { font-size: 24px; }
   }
 }

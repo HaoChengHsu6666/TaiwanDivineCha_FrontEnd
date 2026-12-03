@@ -1,3 +1,6 @@
+@use 'breakpoints' as bp;
+@use 'tables';
+
 .checkout-container {
   padding: 20px;
   max-width: 1200px;
@@ -123,4 +126,68 @@ mat-form-field {
   margin: 0;
   color: #f44336;
   font-size: 12px;
+}
+
+.payment-section p { overflow-wrap: anywhere; }
+
+// 手機：明細改成卡片、兩個區塊上下排列、「送出訂單」在上且滿版
+@include bp.mobile {
+  .checkout-container {
+    margin: 0;
+    padding: 16px 12px;
+    border-radius: 0;
+  }
+
+  h2 { margin-bottom: 16px; }
+
+  .order-summary,
+  .delivery-section,
+  .payment-section { padding: 16px 12px; }
+
+  .delivery-section,
+  .payment-section {
+    flex-basis: 100%;
+    min-width: 0;
+  }
+
+  .order-table {
+    @include tables.stacked(#fafafa);
+
+    tr {
+      display: grid;
+      grid-template-columns: 64px minmax(0, 1fr);
+      column-gap: 12px;
+    }
+
+    tbody tr:hover { background-color: #fafafa; }
+
+    td:first-child {
+      grid-row: span 4;
+      align-items: flex-start;
+      padding-top: 4px;
+    }
+
+    td:nth-child(2) {
+      display: block;
+      text-align: left;
+      font-weight: bold;
+    }
+
+    .product-thumbnail {
+      width: 64px !important;
+      height: 64px !important;
+    }
+  }
+
+  .total-amount-summary { font-size: 1em; }
+
+  .actions {
+    flex-direction: column-reverse;
+    gap: 12px;
+
+    button {
+      width: 100%;
+      min-height: 48px;
+    }
+  }
 }

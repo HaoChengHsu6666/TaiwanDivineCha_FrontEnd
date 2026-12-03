@@ -1,3 +1,5 @@
+@use 'breakpoints' as bp;
+
 .story-container {
   position: relative;
   padding: 40px;
@@ -85,4 +87,29 @@ p {
   content: "";
   display: table;
   clear: both;
+}
+
+// 平板：文繞圖的圖片縮小；手機：取消文繞圖，圖片滿版排在段落之間，標題字級縮小
+@include bp.tablet {
+  .inline-image-right,
+  .inline-image-left { width: 240px; }
+}
+
+@include bp.mobile {
+  .story-container { padding: 24px 16px; }
+
+  h1 { font-size: 1.8em; margin-bottom: 20px; }
+  h2 { font-size: 1.5em; margin-top: 28px; }
+  h3 { font-size: 1.25em; }
+  p { font-size: 1em; }
+
+  .inline-image-right,
+  .inline-image-left {
+    float: none;
+    display: block;
+    width: 100%;
+    margin: 0 0 16px;
+  }
+
+  .bottom-image { margin-top: 24px; }
 }

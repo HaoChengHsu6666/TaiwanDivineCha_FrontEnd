@@ -1,3 +1,5 @@
+@use 'breakpoints' as bp;
+
 :host {
   display: block;
   min-height: 100vh;
@@ -140,4 +142,30 @@ p {
 
 .qa-item ul li, .qa-item ol li {
   margin-bottom: 5px;
+}
+
+// 手機：內距與標題字級縮小，兩張茶圖間距收窄
+@include bp.mobile {
+  .faq-container {
+    padding: 24px 16px;
+    border-radius: 0;
+  }
+
+  h1 { font-size: 1.8em; }
+  p { font-size: 1em; }
+
+  .introduction,
+  .tea-images { margin-bottom: 24px; }
+
+  .tea-images { gap: 12px; }
+
+  .main-suggestions h2,
+  .common-qa h2 { font-size: 1.5em; margin-bottom: 20px; }
+
+  .suggestion-item h3 { font-size: 1.25em; }
+  .suggestion-item p,
+  .suggestion-item ul { font-size: 1em; }
+
+  .common-qa { margin-top: 40px; }
+  .qa-item h3 { font-size: 1.15em; }
 }

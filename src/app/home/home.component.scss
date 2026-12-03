@@ -1,68 +1,23 @@
-// **************縮放效果****************
+@use 'breakpoints' as bp;
 
-// .hero-section {
-//   position: relative;
-//   width: 100%;
-//   // 讓輪播圖仍然佔滿整個視窗高度，但向上移動 80px
-//   height: 100vh;
-//   // 關鍵修改這裡：使用負的 margin-top
-//   // margin-top: -80px; // <--- 重新啟用這行，讓它往上移動，被導覽列覆蓋
-//   overflow: hidden;
-
-//   background-size: cover;
-//   background-position: center center;
-//   background-repeat: no-repeat;
-//   transition: background-size 4s ease-in-out, background-image 0.5s ease-in-out;
-//   z-index: -1; // 確保在其他內容之下
-
-//   &.zoom-in {
-//     animation: zoomIn 4s forwards;
-//   }
-//   &.zoom-out {
-//     animation: zoomOut 4s forwards;
-//   }
-// }
-
-// // 將原有的 zoom-in 和 zoom-out 移除或註解掉
-
-// @keyframes zoomIn {
-//   0% { background-size: cover; }
-//   100% { background-size: 115%; }
-// }
-
-// @keyframes zoomOut {
-//   0% { background-size: 115%; }
-//   100% { background-size: cover; }
-// }
-
-// **************縮放效果****************
-
-
-// *****************淡入淡出效果*****************
-
+// 首頁輪播：背景圖淡入 (fade-in)。.hero-image-right 與縮放效果的舊樣式在模板中沒有使用，已移除
 .hero-section {
   position: relative;
   width: 100%;
   height: 100vh;
   overflow: hidden;
-  margin-top: 0; // 繼續使用您目前的 z-index: -1 解決方案
   z-index: -1;
-
   background-size: cover;
-  background-position: center center;
+  background-position: center;
   background-repeat: no-repeat;
+  transition: opacity 2s ease-in-out, background-image 2s;
 
-  // 關鍵修改：移除 background-size 的 transition，改為 opacity 的 transition
-  transition: opacity 2s ease-in-out, background-image 2s; // background-image 立即切換
-
-  // 透過 class 觸發動畫
   &.fade-in {
     opacity: 1;
-    animation: fadeIn 3s forwards; // 添加動畫效果
+    animation: fadeIn 3s forwards;
   }
-  &.fade-out {
-    opacity: 0; // 暫時不需要這個 class，因為圖片會直接替換
-  }
+
+  &.fade-out { opacity: 0; }
 }
 
 @keyframes fadeIn {
@@ -70,36 +25,16 @@
   to { opacity: 1; }
 }
 
-// *****************淡入淡出效果*****************
-
-
-
-
-
-
-
-
-
-// 下面非輪播圖效果
-
 .hero-content {
   position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  text-align: left;
   color: #fff;
-  z-index: 10; // 確保內容在輪播圖之上
+  z-index: 10;
   width: 80%;
   max-width: 1200px;
   padding-left: 50px;
-
-  h1 {
-    font-size: 60px;
-    margin-bottom: 10px;
-    font-weight: bold;
-    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
-  }
 
   p {
     font-size: 24px;
@@ -108,191 +43,168 @@
   }
 }
 
-// 首頁特色產品區塊
-.featured-products-section {
-  padding: 60px 50px;
+// --- 共用區塊 ---
+.featured-products-section,
+.news-section,
+.about-us-content {
   max-width: 1200px;
   margin: 0 auto;
+  padding: 60px 50px;
+}
+
+.featured-products-section,
+.news-section {
   text-align: center;
-  background-color: #f9f9f9;
-  border-bottom: 1px solid #eee;
 
   h2 {
     font-size: 36px;
-    margin-bottom: 40px;
+    margin: 0 0 40px;
     color: #333;
-    font-weight: bold;
   }
+}
+
+.featured-products-section {
+  background-color: #f9f9f9;
+  border-bottom: 1px solid #eee;
+}
+
+.product-categories-grid,
+.news-cards {
+  display: grid;
+  gap: 30px;
+}
+
+.product-categories-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.news-cards { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+
+.category-card,
+.news-card {
+  background-color: #fff;
+  border-radius: 8px;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+
+  img {
+    display: block;
+    width: 100%;
+    object-fit: cover;
+  }
+}
+
+.category-card {
+  transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
+
+  &:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+  }
+
+  a {
+    display: block;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  img { height: 180px; }
+
+  h3 {
+    font-size: 20px;
+    margin: 15px 10px;
+    color: #333;
+  }
+}
+
+.news-card {
+  text-align: left;
+
+  img { aspect-ratio: 16 / 10; }
+}
+
+.news-content {
+  padding: 16px 20px 20px;
+
+  h3 { margin: 0 0 8px; color: #333; }
+  p { margin: 0; color: #666; line-height: 1.6; }
+}
+
+.about-us-content {
+  display: flex;
+  align-items: center;
+  gap: 40px;
+}
+
+.about-us-image,
+.about-us-text { flex: 1; min-width: 0; }
+
+.about-us-content img {
+  display: block;
+  width: 100%;
+  border-radius: 8px;
+}
+
+.about-us-text {
+  color: #444;
+  line-height: 1.8;
+
+  .subtitle { color: #2e7d32; margin: 0; }
+  h2 { font-size: 32px; margin: 4px 0 16px; color: #333; }
+  img { max-height: 240px; object-fit: cover; }
+}
+
+// --- 平板：分類卡片 3–4 欄 ---
+@include bp.tablet {
+  .featured-products-section,
+  .news-section,
+  .about-us-content { padding: 48px 32px; }
+
+  .product-categories-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+}
+
+@include bp.below-desktop {
+  // 內容底部留白，最後一段文字不會停在右下角的聯絡按鈕 (此寬度下收合成一顆) 下面
+  :host { display: block; padding-bottom: 80px; }
+
+  .about-us-content { flex-direction: column; align-items: stretch; }
+}
+
+// 桌機：右下角五顆聯絡按鈕 (右 20px、寬 40px) 與內文保持距離
+@include bp.desktop {
+  .about-us-text { padding-right: 20px; }
+}
+
+// --- 手機：輪播縮短、字級縮小、分類卡片 2 欄 ---
+@include bp.mobile {
+  .hero-section { height: 60vh; min-height: 320px; }
+
+  .hero-content {
+    width: 90%;
+    padding-left: 0;
+    text-align: center;
+
+    p { font-size: clamp(16px, 4.6vw, 22px); }
+  }
+
+  .featured-products-section,
+  .news-section,
+  .about-us-content {
+    padding: 32px 16px;
+    gap: 24px;
+  }
+
+  .featured-products-section h2,
+  .news-section h2 { font-size: 26px; margin-bottom: 20px; }
 
   .product-categories-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-    gap: 30px;
-    justify-content: center;
-
-    .category-card {
-      background-color: #fff;
-      border-radius: 8px;
-      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-      overflow: hidden;
-      transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
-      cursor: pointer;
-
-      &:hover {
-        transform: translateY(-8px);
-        box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
-      }
-
-      a {
-        text-decoration: none;
-        color: inherit;
-        display: block; // 讓整個卡片可點擊
-      }
-
-      img {
-        width: 100%;
-        height: 180px; // 固定圖片高度
-        object-fit: cover;
-        display: block;
-      }
-
-      h3 {
-        font-size: 20px;
-        margin: 15px 10px;
-        color: #333;
-        text-align: center;
-      }
-    }
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
   }
 
-  @media (max-width: 768px) {
-    padding: 40px 20px;
-    .product-categories-grid {
-      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-    }
+  .news-cards { gap: 20px; }
+
+  .category-card {
+    img { height: auto; aspect-ratio: 4 / 3; }
+    h3 { font-size: 16px; margin: 10px 6px; }
   }
 
-  @media (max-width: 480px) {
-    .product-categories-grid {
-      grid-template-columns: 1fr; // 單列顯示
-    }
-  }
-}
-
-
-// ... (news-section 和 about-us-section 樣式保持不變) ...
-
-.hero-image-right {
-  position: absolute;
-  right: 10%;
-  bottom: 20%; // 調整位置
-  text-align: center;
-  color: #fff;
-  z-index: 10;
-  
-  img {
-    width: 150px; // 調整鹿圖示大小
-    height: auto;
-    filter: drop-shadow(2px 2px 4px rgba(0, 0, 0, 0.5));
-  }
-  
-  .image-text {
-    font-size: 30px;
-    font-weight: bold;
-    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
-    margin-top: 10px;
-  }
-
-  @media (max-width: 992px) {
-    right: 5%;
-    bottom: 10%;
-    img {
-      width: 100px;
-    }
-    .image-text {
-      font-size: 24px;
-    }
-  }
-
-  @media (max-width: 768px) {
-    display: none; // 在小螢幕上隱藏
-  }
-  
-}
-
-.contact-fab {
-  position: fixed;
-  right: 20px;
-  bottom: 20px;
-  z-index: 1000;
-  display: flex;
-  flex-direction: column; // 垂直排列
-  align-items: center;    // 水平居中對齊
-  gap: 15px;              // 按鈕之間的間距
-}
-
-// 統一所有按鈕的基礎樣式
-// 由於您使用了 mat-mini-fab，它本身就帶有圓角和陰影，
-// 我們主要關注寬高和背景色
-.phone-fab,
-.line-fab,
-.facebook-fab,
-.instagram-fab,
-.threads-fab {
-  width: 40px;    // 統一所有按鈕的寬度
-  height: 40px;   // 統一所有按鈕的高度
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  // 移除您原本設定的 color: white; 因為 mat-icon 和圖片的顏色會根據自身背景調整
-}
-
-// 電話圖示 (通常是 Angular Material 的 primary color，這裡我們給一個常見的藍色作為範例)
-.phone-fab {
-  background-color: #6200EE; // 這是 Material Design 的一個常見紫色/藍色
-  color: white; // 確保電話圖示是白色的
-  mat-icon {
-    font-size: 24px; // 調整 mat-icon 的大小，使其在 40px 按鈕中居中且清晰
-    width: 24px;
-    height: 24px;
-  }
-}
-
-// LINE 圖示
-.line-fab {
-  background-color: #00C300; // LINE 品牌的綠色
-  // 這裡不需要 color: white; 因為圖片本身就包含白色圖示
-  .line-image {
-    width: 26px; // 調整 LINE 圖示的大小，使其與電話圖示視覺上一致
-    height: 26spx;
-  }
-}
-
-// Facebook 圖示
-.facebook-fab {
-  background-color: #1877F2; // Facebook 品牌的藍色
-  .facebook-image {
-    width: 40px; // 調整 Facebook 圖示的大小
-    height: 40px;
-  }
-}
-
-// Instagram 圖示
-.instagram-fab {
-  // Instagram 漸層色比較複雜，我們可以選一個主色或使用一個代表色
-  background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285AEB 90%);
-  // 如果漸層太複雜，可以簡化為一個代表色，例如：
-  // background-color: #C13584; // Instagram 代表的紫紅色
-  .instagram-image {
-    width: 26px; // 調整 Instagram 圖示的大小
-    height: 26px;
-  }
-}
-// Threads 圖示
-.threads-fab {
-  background-color: #000000; // Threads 品牌的黑色
-  .threads-image {
-    width: 40px; // 調整 Threads 圖示的大小
-    height: 40px;
-  }
+  .about-us-text h2 { font-size: 26px; }
 }

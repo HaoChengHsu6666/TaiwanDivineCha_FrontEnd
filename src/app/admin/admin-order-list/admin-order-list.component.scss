@@ -1,3 +1,5 @@
+@use 'breakpoints' as bp;
+
 .admin-orders {
   max-width: 1200px;
   margin: 20px auto;
@@ -15,7 +17,7 @@
 }
 
 .table-wrap {
-  overflow-x: auto;
+  overflow-x: auto; // 寬表格在手機上左右滑動，不撐開頁面
 }
 
 table {
@@ -56,3 +58,28 @@ table {
 }
 
 mat-spinner { margin: 40px auto; }
+
+@include bp.mobile {
+  .admin-orders { margin-top: 12px; padding: 0 12px; }
+
+  // 篩選列：欄位兩兩一列、關鍵字整列，按鈕 44px 高
+  .filters {
+    gap: 0 12px;
+
+    mat-form-field { flex: 1 1 calc(50% - 6px); width: auto; }
+    .keyword { flex-basis: 100%; }
+
+    button { min-height: 44px; }
+  }
+
+  .filter-actions {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+    margin-bottom: 8px;
+
+    button { flex: 1; }
+  }
+
+  .pager button { min-height: 44px; }
+}

@@ -1,0 +1,45 @@
+// 手機版表格 → 卡片。只在 @include bp.mobile { ... } 裡、套在 <table> 的選擇器上使用：
+//
+//   @include bp.mobile {
+//     .cart-table { @include tables.stacked; }
+//   }
+//
+// 每一列變成一張卡片，表頭隱藏；有 data-label 的儲存格左邊顯示欄名、右邊顯示值：
+//   <td data-label="價格">NT$ 1,200</td>
+// 沒有 data-label 的儲存格 (例如商品名稱、縮圖) 照原樣顯示，由元件自行排版。
+// 寬表格要保留欄位比較時 (後台列表)，改用 overflow-x: auto 的外框，不要用這個 mixin。
+
+@mixin stacked($card-background: #fff) {
+  &,
+  tbody,
+  tr,
+  td { display: block; }
+
+  thead { display: none; }
+
+  tr {
+    margin-bottom: 12px;
+    padding: 8px 12px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    background: $card-background;
+  }
+
+  td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 0;
+    border: 0;
+    text-align: right;
+    overflow-wrap: anywhere;
+
+    &[data-label]::before {
+      content: attr(data-label);
+      flex: none;
+      color: #777;
+      text-align: left;
+    }
+  }
+}

@@ -1,3 +1,5 @@
+@use 'breakpoints' as bp;
+
 .admin-products {
   max-width: 1200px;
   margin: 20px auto;
@@ -20,7 +22,7 @@
   .keyword { width: 220px; }
 }
 
-.table-wrap { overflow-x: auto; }
+.table-wrap { overflow-x: auto; } // 寬表格在手機上左右滑動，不撐開頁面
 
 table {
   width: 100%;
@@ -52,3 +54,29 @@ tr.inactive { opacity: 0.55; }
 .empty { text-align: center; color: #777; }
 .error { color: #c62828; }
 mat-spinner { margin: 40px auto; }
+
+@include bp.mobile {
+  .admin-products { margin-top: 12px; padding: 0 12px; }
+
+  .header {
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+
+    h2 { margin: 8px 0; }
+    button { min-height: 44px; }
+  }
+
+  // 篩選列：欄位兩兩一列、關鍵字整列，按鈕 44px 高
+  .filters {
+    gap: 0 12px;
+
+    mat-form-field { flex: 1 1 calc(50% - 6px); width: auto; }
+    .keyword { flex-basis: 100%; }
+
+    button { min-height: 44px; }
+  }
+
+  .filters { margin-bottom: 8px; }
+  .row-actions button { min-height: 44px; }
+}

@@ -11,26 +11,6 @@ import { Component } from '@angular/core';
     </nav>
     <router-outlet></router-outlet>
   `,
-  styles: [`
-    .admin-tabs {
-      display: flex;
-      gap: 4px;
-      max-width: 1200px;
-      margin: 16px auto 0;
-      padding: 0 16px;
-      border-bottom: 1px solid #ddd;
-    }
-    .admin-tabs a {
-      padding: 8px 16px;
-      color: #555;
-      text-decoration: none;
-      border-bottom: 3px solid transparent;
-    }
-    .admin-tabs a.active {
-      color: #3f51b5;
-      border-bottom-color: #3f51b5;
-      font-weight: bold;
-    }
-  `]
+  styleUrl: './admin-shell.component.scss'
 })
 export class AdminShellComponent { }

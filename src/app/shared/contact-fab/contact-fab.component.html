@@ -1,0 +1,24 @@
+<div class="contact-fab" [class.open]="open">
+  <div class="fab-list" id="contact-fab-list">
+    <button mat-mini-fab color="primary" class="phone-fab" aria-label="電話">
+      <mat-icon>phone</mat-icon>
+    </button>
+    <button mat-mini-fab class="line-fab" aria-label="LINE">
+      <img src="assets/icon/line-icon.png" alt="" class="line-image">
+    </button>
+    <button mat-mini-fab class="facebook-fab" aria-label="Facebook">
+      <img src="assets/icon/facebook-icon.png" alt="" class="facebook-image">
+    </button>
+    <button mat-mini-fab class="instagram-fab" aria-label="Instagram">
+      <img src="assets/icon/instagram-icon.png" alt="" class="instagram-image">
+    </button>
+    <button mat-mini-fab class="threads-fab" aria-label="Threads">
+      <img src="assets/icon/threads-icon.png" alt="" class="threads-image">
+    </button>
+  </div>
+  <button mat-mini-fab color="primary" class="fab-toggle" type="button" aria-controls="contact-fab-list"
+          [attr.aria-expanded]="open" [attr.aria-label]="open ? '收合聯絡方式' : '聯絡方式'"
+          (click)="open = !open">
+    <mat-icon>{{ open ? 'close' : 'chat' }}</mat-icon>
+  </button>
+</div>

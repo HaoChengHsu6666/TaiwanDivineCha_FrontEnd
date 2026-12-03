@@ -105,6 +105,8 @@ export class ResetPasswordComponent implements OnInit {
           // 導航到首頁，然後打開登入模態框
           this.router.navigate(['/']).then(() => {
           this.dialog.open(AuthModalComponent, {
+            width: '450px',
+            maxWidth: '95vw', // 與導覽列開啟的登入視窗相同，手機上幾乎滿版
             data: { selectedTabIndex: 0 }
           });
         });
@@ -128,6 +130,8 @@ export class ResetPasswordComponent implements OnInit {
     goToLogin(): void {
     this.router.navigate(['/']).then(() => {
       this.dialog.open(AuthModalComponent, {
+        width: '450px',
+        maxWidth: '95vw', // 與導覽列開啟的登入視窗相同，手機上幾乎滿版
         data: { selectedTabIndex: 0 } // 打開登入頁籤
       });
     });

@@ -1,3 +1,6 @@
+@use 'breakpoints' as bp;
+@use 'tables';
+
 .order-complete {
   max-width: 800px;
   margin: 20px auto;
@@ -15,6 +18,7 @@ h2 {
 }
 
 .panel {
+  overflow-wrap: anywhere; // 長 Email / 地址 / 帳號在手機上換行
   background: #fff;
   padding: 16px 20px;
   margin-bottom: 20px;
@@ -64,6 +68,33 @@ mat-spinner {
 
 .actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: 12px;
+}
+
+// 手機：明細改成卡片，三顆按鈕上下排列且滿版
+@include bp.mobile {
+  .order-complete {
+    margin: 0;
+    padding: 16px 12px;
+  }
+
+  .panel { padding: 12px; }
+
+  table {
+    @include tables.stacked(#fafafa);
+
+    .name {
+      display: block;
+      text-align: left;
+      font-weight: bold;
+    }
+  }
+
+  .actions {
+    flex-direction: column;
+
+    button { min-height: 48px; }
+  }
 }

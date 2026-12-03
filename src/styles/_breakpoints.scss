@@ -1,0 +1,40 @@
+// 全站統一的 RWD 斷點。元件樣式以 `@use 'breakpoints' as bp;` 引用
+// (angular.json 的 stylePreprocessorOptions.includePaths 指向 src/styles)。
+//
+//   手機  mobile   < 768px
+//   平板  tablet   768px – 1023px
+//   桌機  desktop  >= 1024px
+//
+// 只用這些 mixin 寫 media query，不要在元件裡另寫其他寬度。
+// mixin 本身不輸出任何 CSS，沒用到就不佔元件樣式預算。
+
+$tablet: 768px;
+$desktop: 1024px;
+
+/// 手機版頂端導覽列高度 (layout 的 mat-toolbar；抽屜選單從它下方展開)
+$mobile-toolbar-height: 56px;
+
+/// 手機：< 768px
+@mixin mobile {
+  @media (max-width: ($tablet - 0.02px)) { @content; }
+}
+
+/// 平板：768px – 1023px
+@mixin tablet {
+  @media (min-width: $tablet) and (max-width: ($desktop - 0.02px)) { @content; }
+}
+
+/// 手機 + 平板：< 1024px
+@mixin below-desktop {
+  @media (max-width: ($desktop - 0.02px)) { @content; }
+}
+
+/// 平板以上：>= 768px
+@mixin tablet-up {
+  @media (min-width: $tablet) { @content; }
+}
+
+/// 桌機：>= 1024px
+@mixin desktop {
+  @media (min-width: $desktop) { @content; }
+}

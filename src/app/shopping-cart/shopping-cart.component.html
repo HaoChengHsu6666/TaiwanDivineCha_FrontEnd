@@ -22,19 +22,19 @@
             {{ item.productName }} ({{ item.weight }}g)
             <div class="stock-note" *ngIf="!item.active">已下架，請移除後再結帳</div>
           </td>
-          <td>{{ categoryLabel(item.category) }}</td>
-          <td>NT$ {{ item.price | number:'1.0-0' }}</td>
-          <td>{{ item.stock }}</td>
-          <td>
+          <td data-label="分類">{{ categoryLabel(item.category) }}</td>
+          <td data-label="價格">NT$ {{ item.price | number:'1.0-0' }}</td>
+          <td data-label="庫存">{{ item.stock }}</td>
+          <td data-label="數量">
             <div class="quantity-control">
-              <button (click)="updateQuantity(item, item.quantity - 1)" [disabled]="item.quantity <= 1">-</button>
+              <button type="button" aria-label="減少數量" (click)="updateQuantity(item, item.quantity - 1)" [disabled]="item.quantity <= 1">-</button>
               <span>{{ item.quantity }}</span>
-              <button (click)="updateQuantity(item, item.quantity + 1)" [disabled]="!item.active || item.quantity >= item.stock">+</button>
+              <button type="button" aria-label="增加數量" (click)="updateQuantity(item, item.quantity + 1)" [disabled]="!item.active || item.quantity >= item.stock">+</button>
             </div>
           </td>
-          <td>NT$ {{ item.subtotal | number:'1.0-0' }}</td>
-          <td>
-            <button (click)="removeItem(item)" class="delete-button">
+          <td data-label="小計">NT$ {{ item.subtotal | number:'1.0-0' }}</td>
+          <td class="delete-cell">
+            <button type="button" (click)="removeItem(item)" class="delete-button" [attr.aria-label]="'移除 ' + item.productName">
               <mat-icon>delete</mat-icon>
             </button>
           </td>
