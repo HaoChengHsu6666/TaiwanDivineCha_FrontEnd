@@ -1,3 +1,6 @@
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
 import { Component, OnInit } from '@angular/core';
 import { UserService } from '../core/services/user.service';
 import { User } from '../core/models/user.model';
@@ -6,6 +9,8 @@ import { AuthService } from '../core/services/auth.service';
 
 @Component({
   selector: 'app-personal-center',
+  standalone: true, // 惰性載入 (loadComponent)
+  imports: [CommonModule, FormsModule, MatButtonModule],
   templateUrl: './personal-center.component.html',
   styleUrls: ['./personal-center.component.scss']
 })

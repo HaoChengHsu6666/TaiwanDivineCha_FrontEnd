@@ -29,6 +29,11 @@ export class AdminOrderService {
     return this.http.get<AdminOrderDetail>(`${this.apiUrl}/${encodeURIComponent(orderNumber)}`);
   }
 
+  /** 模擬超商物流通知 (後端 mock 金流模式才有；到店 / 取貨 / 退回)。 */
+  simulateLogistics(orderNumber: string, event: 'ARRIVED' | 'PICKED_UP' | 'RETURNED'): Observable<unknown> {
+    return this.http.post(`${this.apiUrl}/${encodeURIComponent(orderNumber)}/logistics-simulations`, { event });
+  }
+
   /** 執行狀態操作，回傳更新後的詳情。不允許的操作回 409 (例如別人剛改過狀態)。 */
   applyAction(orderNumber: string, request: OrderActionRequest): Observable<AdminOrderDetail> {
     return this.http.post<AdminOrderDetail>(`${this.apiUrl}/${encodeURIComponent(orderNumber)}/actions`, request);

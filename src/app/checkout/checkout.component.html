@@ -17,7 +17,7 @@
         <tbody>
           <tr *ngFor="let item of cart!.cartItems">
             <td><img [src]="item.imageUrl | assetUrl" alt="{{ item.productName }}" class="product-thumbnail"></td>
-            <td>{{ item.productName }} ({{ item.weight }}g)</td>
+            <td>{{ item.productName }}（{{ item.variantLabel }}）</td>
             <td data-label="價格">NT$ {{ item.price | number:'1.0-0' }}</td>
             <td data-label="數量">{{ item.quantity }}</td>
             <td data-label="小計">NT$ {{ item.subtotal | number:'1.0-0' }}</td>
@@ -100,10 +100,19 @@
       <div class="payment-section">
         <div class="form-section">
           <h3>付款方式</h3>
-          <p class="payment-method">{{ paymentLabel }}</p>
+          <p class="payment-method" *ngIf="!isHomeDelivery || !creditCardEnabled">{{ paymentLabel }}</p>
+          <div class="payment-choice" role="radiogroup" aria-label="付款方式" *ngIf="isHomeDelivery && creditCardEnabled">
+            <label><input type="radio" formControlName="homePayment" value="ATM_TRANSFER"> ATM 轉帳</label>
+            <label><input type="radio" formControlName="homePayment" value="CREDIT_CARD"> 信用卡 (綠界)</label>
+          </div>
         </div>
 
-        <ng-container *ngIf="isHomeDelivery; else pickupPayment">
+        <ng-container *ngIf="isHomeDelivery && paymentMethod === 'CREDIT_CARD'">
+          <p>送出訂單後會前往綠界的付款頁面輸入卡號，本站不會經手您的信用卡資料。</p>
+          <p class="mock-note" *ngIf="paymentMode === 'mock'">目前為<strong>模擬付款</strong>，不會實際扣款。</p>
+        </ng-container>
+
+        <ng-container *ngIf="isHomeDelivery && paymentMethod === 'ATM_TRANSFER'">
           <p>下單後請轉帳至以下帳戶：</p>
           <p>收款銀行：{{ atm.bankCode }} ({{ atm.bankName }})</p>
           <p>收款帳號：{{ atm.accountNumber }}</p>
@@ -118,16 +127,14 @@
           </mat-form-field>
         </ng-container>
 
-        <ng-template #pickupPayment>
-          <p>請於商品到店後 {{ pickupPaymentDays }} 日內至取貨門市付款取貨。</p>
-        </ng-template>
+        <p *ngIf="!isHomeDelivery">請於商品到店後 {{ pickupPaymentDays }} 日內至取貨門市付款取貨。</p>
       </div>
     </div>
 
     <div class="actions">
       <button mat-button type="button" routerLink="/cart">回到購物車</button>
-      <button mat-raised-button color="primary" type="submit" [disabled]="submitting || !hasItems || !!delistedNames">
-        {{ submitting ? '送出中…' : '送出訂單' }}
+      <button mat-raised-button color="primary" type="submit" [disabled]="submitting || redirecting || !hasItems || !!delistedNames">
+        {{ redirecting ? '前往付款頁…' : submitting ? '送出中…' : '送出訂單' }}
       </button>
     </div>
   </form>

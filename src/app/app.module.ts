@@ -6,6 +6,7 @@ import { BrowserModule } from '@angular/platform-browser';
 import { AppRoutingModule } from './app-routing.module';
 import { AppComponent } from './app.component';
 import { HttpClientModule, HTTP_INTERCEPTORS } from '@angular/common/http'; // 確保這個也導入了，用於 ProductService
+import { ProblemDetailInterceptor } from './core/interceptors/problem-detail.interceptor';
 import { AuthInterceptor } from './core/services/auth.interceptor'; // 導入我們的 Interceptor
 import { CommonModule } from '@angular/common'; // 導入 CommonModule
 import { RouterModule } from '@angular/router'; // 導入 RouterModule
@@ -38,10 +39,6 @@ import { ProductOptionsComponent } from './product-options/product-options.compo
 import { BrandStoryComponent } from './brand-story/brand-story.component';
 import { FAQComponent } from './faq/faq.component';
 import { ReactiveFormsModule } from '@angular/forms';
-import { CheckoutComponent } from './checkout/checkout.component';
-import { PersonalCenterComponent } from './personal-center/personal-center.component';
-import { ContactUsComponent } from './contact-us/contact-us.component';
-import { OrderCompleteComponent } from './order-complete/order-complete.component';
 
 
 @NgModule({
@@ -56,10 +53,6 @@ import { OrderCompleteComponent } from './order-complete/order-complete.componen
     ProductOptionsComponent,
     BrandStoryComponent,
     FAQComponent,
-    CheckoutComponent,
-    PersonalCenterComponent,
-    ContactUsComponent,
-    OrderCompleteComponent,
   ],
   imports: [
     BrowserModule,
@@ -91,7 +84,9 @@ import { OrderCompleteComponent } from './order-complete/order-complete.componen
     // 動畫引擎改為延遲載入 (勿再匯入 BrowserAnimationsModule，否則動畫套件會被打包進初始 bundle)
     provideAnimationsAsync(),
     ProductService, // 提供 ProductService
-    { provide: HTTP_INTERCEPTORS, useClass: AuthInterceptor, multi: true } // 註冊我們的 Interceptor
+    // 順序：先註冊的在外層。ProblemDetailInterceptor 在最外層，元件收到的錯誤都已整理成 ProblemDetail
+    { provide: HTTP_INTERCEPTORS, useClass: ProblemDetailInterceptor, multi: true },
+    { provide: HTTP_INTERCEPTORS, useClass: AuthInterceptor, multi: true } // 加上 JWT、401 時登出
   ],
   bootstrap: [AppComponent]
 })

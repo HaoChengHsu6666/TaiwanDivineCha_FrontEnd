@@ -14,6 +14,7 @@ import { AdminOrderDetailComponent } from './admin-order-detail/admin-order-deta
 import { AdminProductListComponent } from './admin-product-list/admin-product-list.component';
 import { AdminProductFormComponent } from './admin-product-form/admin-product-form.component';
 import { AdminUserListComponent } from './admin-user-list/admin-user-list.component';
+import { AdminVariantPanelComponent } from './admin-variant-panel/admin-variant-panel.component';
 
 /**
  * 後台 (惰性載入於 /admin，路由由 AdminGuard 保護)。一般使用者不會下載這個模組的程式碼。
@@ -27,6 +28,7 @@ import { AdminUserListComponent } from './admin-user-list/admin-user-list.compon
     AdminProductListComponent,
     AdminProductFormComponent,
     AdminUserListComponent,
+    AdminVariantPanelComponent,
   ],
   imports: [
     CommonModule,

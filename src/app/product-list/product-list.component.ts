@@ -7,8 +7,8 @@ import { of } from 'rxjs';
 import { catchError, map, switchMap, tap } from 'rxjs/operators';
 import { ProductService } from '../core/services/product.service';
 import { CartService } from '../core/services/cart.service';
-import { LOW_STOCK_THRESHOLD, Product, categoryLabel, matchesSearch } from '../core/models/product.model';
-import { ProductOptionsComponent } from '../product-options/product-options.component';
+import { LOW_STOCK_THRESHOLD, Product, categoryLabel, matchesSearch, priceText } from '../core/models/product.model';
+import { ProductOptionsComponent, ProductOptionsResult } from '../product-options/product-options.component';
 
 /**
  * 商品列表 /products。查詢參數：
@@ -28,6 +28,7 @@ export class ProductListComponent implements OnInit {
 
   readonly lowStock = LOW_STOCK_THRESHOLD;
   readonly categoryLabel = categoryLabel;
+  readonly priceText = priceText;
 
   constructor(
     private productService: ProductService,
@@ -71,20 +72,15 @@ export class ProductListComponent implements OnInit {
       data: { product }
     });
 
-    dialogRef.afterClosed().subscribe(result => {
+    dialogRef.afterClosed().subscribe((result?: ProductOptionsResult) => {
       if (result) {
-        this.addToCart(result.product, result.quantity, result.weight);
+        this.addToCart(result);
       }
     });
   }
 
-  addToCart(product: Product, quantity: number, weight: number): void {
-    if (product.stock <= 0) {
-      this.snackBar.open('商品已售完', '關閉', { duration: 3000 });
-      return;
-    }
-
-    this.cartService.addToCart(product.id, quantity, weight).subscribe({
+  addToCart({ variant, quantity }: ProductOptionsResult): void {
+    this.cartService.addToCart(variant.id, quantity).subscribe({
       next: () => {
         this.snackBar.open('已加入購物車', '關閉', { duration: 3000 });
       },

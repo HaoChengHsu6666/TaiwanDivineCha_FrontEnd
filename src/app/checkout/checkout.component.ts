@@ -1,4 +1,12 @@
 import { Component, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { ReactiveFormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { AssetUrlPipe } from '../shared/asset-url.pipe';
 import { NonNullableFormBuilder, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
@@ -8,6 +16,7 @@ import { finalize } from 'rxjs';
 import { OrderService } from '../core/services/order.service';
 import { CartService } from '../core/services/cart.service';
 import { UserService } from '../core/services/user.service';
+import { PaymentService } from '../core/services/payment.service';
 import { Cart } from '../core/models/cart.model';
 import {
   CreateOrderRequest, DELIVERY_METHOD_LABELS, DeliveryMethod, PAYMENT_METHOD_LABELS, PaymentMethod, PickupStore
@@ -20,12 +29,16 @@ import { PICKUP_PAYMENT_DAYS, SHOP_ATM_ACCOUNT } from '../core/constants/shop-pa
 
 /**
  * 結帳頁。寄貨方式決定要填的欄位與付款方式：
- * - 宅配到府 → 宅配地址 + ATM 轉帳 (填轉出帳號後五碼)
+ * - 宅配到府 → 宅配地址 + ATM 轉帳 (填轉出帳號後五碼) 或信用卡 (後端開啟金流時；下單後整頁導向綠界付款頁，
+ *   卡號只在綠界輸入，本站不經手)
  * - 超商取貨 → 取貨門市 + 取貨付款
  * 用不到的欄位會 disable，因此不影響表單是否有效。商品與金額由後端從購物車計算。
  */
 @Component({
   selector: 'app-checkout',
+  standalone: true, // 惰性載入 (loadComponent)：結帳頁與它的表單元件不進初始 bundle
+  imports: [CommonModule, ReactiveFormsModule, RouterModule, MatButtonModule, MatFormFieldModule, MatInputModule,
+    MatSelectModule, AssetUrlPipe],
   templateUrl: './checkout.component.html',
   styleUrls: ['./checkout.component.scss']
 })
@@ -33,6 +46,11 @@ export class CheckoutComponent implements OnInit {
   cart?: Cart;
   cartLoaded = false;
   submitting = false;
+  /** 訂單已成立、正在前往付款頁 (整頁導向前不可再送出；finalize 會把 submitting 設回 false，所以另用旗標)。 */
+  redirecting = false;
+  /** 後端是否開啟信用卡 (綠界)；mock 時提示為模擬付款。 */
+  creditCardEnabled = false;
+  paymentMode: string | null = null;
 
   readonly deliveryLabels = DELIVERY_METHOD_LABELS;
   readonly atm = SHOP_ATM_ACCOUNT;
@@ -46,6 +64,7 @@ export class CheckoutComponent implements OnInit {
 
   readonly checkoutForm = this.fb.group({
     deliveryMethod: this.fb.control<DeliveryMethod>('HOME_DELIVERY', Validators.required),
+    homePayment: this.fb.control<'ATM_TRANSFER' | 'CREDIT_CARD'>('ATM_TRANSFER'),
     recipient: this.fb.group({
       name: ['', [Validators.required, Validators.maxLength(RECIPIENT_NAME_MAX_LENGTH)]],
       email: ['', [Validators.required, Validators.email, Validators.maxLength(RECIPIENT_EMAIL_MAX_LENGTH)]],
@@ -62,6 +81,7 @@ export class CheckoutComponent implements OnInit {
     private cartService: CartService,
     private orderService: OrderService,
     private userService: UserService,
+    private paymentService: PaymentService,
     private dialog: MatDialog,
     private snackBar: MatSnackBar,
     private router: Router
@@ -70,6 +90,11 @@ export class CheckoutComponent implements OnInit {
   ngOnInit(): void {
     this.applyDeliveryMethod(this.deliveryMethod);
     this.checkoutForm.controls.deliveryMethod.valueChanges.subscribe(method => this.applyDeliveryMethod(method));
+    this.checkoutForm.controls.homePayment.valueChanges.subscribe(() => this.applyDeliveryMethod(this.deliveryMethod));
+    this.paymentService.config().subscribe(config => {
+      this.creditCardEnabled = config.creditCardEnabled;
+      this.paymentMode = config.mode;
+    });
     this.loadCart();
     this.prefillRecipient();
   }
@@ -82,9 +107,13 @@ export class CheckoutComponent implements OnInit {
     return this.deliveryMethod === 'HOME_DELIVERY';
   }
 
-  /** 付款方式由寄貨方式決定 (信用卡需串接金流後才會開放)。 */
+  /** 超商取貨 → 取貨付款；宅配 → ATM 或信用卡 (後端開啟金流時才可選)。 */
   get paymentMethod(): PaymentMethod {
-    return this.isHomeDelivery ? 'ATM_TRANSFER' : 'PAY_AT_PICKUP';
+    if (!this.isHomeDelivery) {
+      return 'PAY_AT_PICKUP';
+    }
+    return this.creditCardEnabled && this.checkoutForm.controls.homePayment.value === 'CREDIT_CARD'
+      ? 'CREDIT_CARD' : 'ATM_TRANSFER';
   }
 
   get paymentLabel(): string {
@@ -141,7 +170,9 @@ export class CheckoutComponent implements OnInit {
   private applyDeliveryMethod(method: DeliveryMethod): void {
     const { deliveryAddress, atmAccountLast5, pickupStore } = this.checkoutForm.controls;
     const home = method === 'HOME_DELIVERY';
-    [deliveryAddress, atmAccountLast5].forEach(control => home ? control.enable() : control.disable());
+    home ? deliveryAddress.enable() : deliveryAddress.disable();
+    const atmNeeded = home && this.paymentMethod === 'ATM_TRANSFER';
+    atmNeeded ? atmAccountLast5.enable({ emitEvent: false }) : atmAccountLast5.disable({ emitEvent: false });
     home ? pickupStore.disable() : pickupStore.enable();
   }
 
@@ -168,7 +199,7 @@ export class CheckoutComponent implements OnInit {
   }
 
   submitOrder(): void {
-    if (this.submitting) {
+    if (this.submitting || this.redirecting) {
       return;
     }
     if (!this.hasItems) {
@@ -190,7 +221,9 @@ export class CheckoutComponent implements OnInit {
     this.orderService.createOrder(this.buildRequest())
       .pipe(finalize(() => this.submitting = false))
       .subscribe({
-        next: (order) => this.router.navigate(['/order-complete', order.orderNumber]),
+        next: (order) => order.paymentMethod === 'CREDIT_CARD'
+          ? this.payOnline(order.orderNumber)
+          : this.router.navigate(['/order-complete', order.orderNumber]),
         error: (err: HttpErrorResponse) => this.handleSubmitError(err)
       });
   }
@@ -207,7 +240,9 @@ export class CheckoutComponent implements OnInit {
     };
     if (this.isHomeDelivery) {
       request.deliveryAddress = value.deliveryAddress.trim();
-      request.atmAccountLast5 = value.atmAccountLast5;
+      if (request.paymentMethod === 'ATM_TRANSFER') {
+        request.atmAccountLast5 = value.atmAccountLast5;
+      }
     } else if (value.pickupStore) {
       // 只送連鎖 + 店號；後端依門市目錄驗證並帶入名稱與地址
       request.pickupStoreChain = value.pickupStore.chain;
@@ -216,11 +251,30 @@ export class CheckoutComponent implements OnInit {
     return request;
   }
 
+  /** 訂單已成立 → 取得綠界付款表單並整頁導向；失敗時到訂單頁 (可在那裡重新「前往付款」)。 */
+  private payOnline(orderNumber: string): void {
+    this.redirecting = true;
+    this.paymentService.startCheckout(orderNumber).subscribe({
+      next: form => this.paymentService.redirectToGateway(form),
+      error: (err: HttpErrorResponse) => {
+        this.redirecting = false;
+        this.snackBar.open(`訂單已成立，但無法前往付款：${err.error?.message ?? ''}請在訂單頁重新付款。`, '關閉',
+          { duration: 8000 });
+        this.router.navigate(['/order-complete', orderNumber]);
+      }
+    });
+  }
+
   private handleSubmitError(err: HttpErrorResponse): void {
     if (err.status === 401) {
       return; // AuthInterceptor 已登出並提示「登入已逾時」
     }
     const message = err.error?.message || '訂單送出失敗，請稍後再試。';
+    if (err.error?.retryable) {
+      // 很多人同時結帳造成的暫時衝突：訂單沒有成立、購物車不變，直接再送一次即可
+      this.snackBar.open(message, '關閉', { duration: 6000 });
+      return;
+    }
     if (err.status === 409) {
       // 庫存不足：購物車保持原樣，引導回購物車調整數量
       this.snackBar.open(message, '回購物車', { duration: 8000 })

@@ -9,7 +9,26 @@
 
     <section class="panel">
       <h3>付款說明</h3>
-      <ng-container *ngIf="o.paymentMethod === 'ATM_TRANSFER'; else pickupPay">
+      <ng-container *ngIf="o.paymentMethod === 'CREDIT_CARD'">
+        <ng-container *ngIf="needsOnlinePayment(o); else cardDone">
+          <p>請以信用卡付款 <strong>NT$ {{ o.totalAmount | number:'1.0-0' }}</strong>（於綠界付款頁輸入卡號，本站不經手卡號）。</p>
+          <p class="deadline" *ngIf="o.paymentDeadline">
+            付款期限：<strong>{{ o.paymentDeadline | date:'yyyy/MM/dd HH:mm' }}</strong>，逾期未付款的訂單將自動取消。
+          </p>
+          <p class="error" *ngIf="payError">{{ payError }}</p>
+          <div class="pay-actions">
+            <button mat-raised-button color="primary" type="button" (click)="pay()" [disabled]="paying">
+              {{ paying ? '前往付款中…' : '前往付款' }}
+            </button>
+            <button mat-button type="button" (click)="load()">已付款？重新整理狀態</button>
+          </div>
+        </ng-container>
+        <ng-template #cardDone>
+          <p>訂單狀態：<strong>{{ statusLabels[o.status] }}</strong>
+            <ng-container *ngIf="o.paidAt">（{{ o.paidAt | date:'yyyy/MM/dd HH:mm' }} 付款完成）</ng-container></p>
+        </ng-template>
+      </ng-container>
+      <ng-container *ngIf="o.paymentMethod === 'ATM_TRANSFER'">
         <p>請轉帳 <strong>NT$ {{ o.totalAmount | number:'1.0-0' }}</strong> 至以下帳戶，我們確認入帳後會盡快出貨：</p>
         <p class="deadline" *ngIf="o.paymentDeadline">
           付款期限：<strong>{{ o.paymentDeadline | date:'yyyy/MM/dd HH:mm' }}</strong>，逾期未付款的訂單將自動取消。
@@ -19,10 +38,11 @@
         <p>戶名：{{ atm.accountName }}</p>
         <p>您登記的轉出帳號後五碼：{{ o.atmAccountLast5 }}</p>
       </ng-container>
-      <ng-template #pickupPay>
+      <ng-container *ngIf="o.paymentMethod === 'PAY_AT_PICKUP'">
+        <p class="arrived" *ngIf="o.storeArrivedAt">商品已於 {{ o.storeArrivedAt | date:'yyyy/MM/dd HH:mm' }} 送達門市。</p>
         <p>商品到店後，請於 {{ pickupPaymentDays }} 日內至
           <strong>{{ o.pickupStoreName }}</strong> 付款 NT$ {{ o.totalAmount | number:'1.0-0' }} 並取貨。</p>
-      </ng-template>
+      </ng-container>
     </section>
 
     <section class="panel">
@@ -46,7 +66,7 @@
         </thead>
         <tbody>
           <tr *ngFor="let item of o.items">
-            <td class="name">{{ item.productName }} ({{ item.weight }}g)</td>
+            <td class="name">{{ item.productName }}（{{ item.variantLabel }}）</td>
             <td data-label="單價">NT$ {{ item.unitPrice | number:'1.0-0' }}</td>
             <td data-label="數量">{{ item.quantity }}</td>
             <td data-label="小計">NT$ {{ item.subtotal | number:'1.0-0' }}</td>

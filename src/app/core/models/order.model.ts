@@ -5,8 +5,8 @@
 import { ConvenienceStore, StoreChain } from './store.model';
 
 export type DeliveryMethod = 'HOME_DELIVERY' | 'STORE_PICKUP';
-export type PaymentMethod = 'ATM_TRANSFER' | 'PAY_AT_PICKUP';
-export type OrderStatus = 'PENDING_PAYMENT' | 'PAID' | 'SHIPPED' | 'COMPLETED' | 'CANCELLED';
+export type PaymentMethod = 'ATM_TRANSFER' | 'PAY_AT_PICKUP' | 'CREDIT_CARD';
+export type OrderStatus = 'PENDING_PAYMENT' | 'PAID' | 'SHIPPED' | 'COMPLETED' | 'CANCELLED' | 'REFUNDED';
 /** 後台可執行的狀態操作 (後端 constant/OrderAction；可執行與否由後端 allowedActions 決定)。 */
 export type OrderAction = 'MARK_PAID' | 'SHIP' | 'COMPLETE' | 'CANCEL';
 export type OrderActorType = 'CUSTOMER' | 'ADMIN' | 'SYSTEM';
@@ -19,6 +19,7 @@ export const DELIVERY_METHOD_LABELS: Record<DeliveryMethod, string> = {
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   ATM_TRANSFER: 'ATM 轉帳',
   PAY_AT_PICKUP: '超商取貨付款',
+  CREDIT_CARD: '信用卡 (綠界)',
 };
 
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
@@ -27,6 +28,7 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   SHIPPED: '已出貨',
   COMPLETED: '已完成',
   CANCELLED: '已取消',
+  REFUNDED: '已退款',
 };
 
 export const ORDER_ACTION_LABELS: Record<OrderAction, string> = {
@@ -65,7 +67,12 @@ export interface OrderItem {
   productId: string;
   productName: string;
   imageUrl: string | null;
-  weight: number;
+  /** 下單時的規格快照 (舊訂單的料號為 null，規格名稱由重量推得)。 */
+  variantId?: number | null;
+  sku?: string | null;
+  variantLabel: string;
+  /** 舊欄位：散茶規格的淨重 (公克)，其他規格可能為 null。 */
+  weight?: number | null;
   unitPrice: number;
   quantity: number;
   subtotal: number;
@@ -100,6 +107,10 @@ export interface Order {
   shippedAt: string | null;
   completedAt: string | null;
   cancelledAt: string | null;
+  /** 已付款訂單取消後退款的時間 (狀態 REFUNDED)。 */
+  refundedAt?: string | null;
+  /** 超商取貨：商品已送達門市的時間。 */
+  storeArrivedAt?: string | null;
   items: OrderItem[];
 }
 
@@ -144,6 +155,40 @@ export interface AdminOrderDetail {
   memberName: string | null;
   history: OrderStatusHistory[];
   allowedActions: OrderAction[];
+  payments?: PaymentTransaction[];
+  logisticsEvents?: LogisticsEvent[];
+}
+
+export type PaymentStatus = 'PENDING' | 'PAID' | 'FAILED' | 'REFUNDED' | 'REFUND_PENDING';
+
+/** 線上付款紀錄 (後端 payment/PaymentTransactionDto)。 */
+export interface PaymentTransaction {
+  provider: string;
+  merchantTradeNo: string;
+  tradeNo: string | null;
+  amount: number;
+  status: PaymentStatus;
+  statusLabel: string;
+  paymentType: string | null;
+  simulated: boolean;
+  createdDate: string;
+  paidAt: string | null;
+  refundedAt: string | null;
+}
+
+export type LogisticsEventType = 'ARRIVED' | 'PICKED_UP' | 'RETURNED' | 'OTHER';
+
+export interface LogisticsEvent {
+  eventType: LogisticsEventType;
+  eventLabel: string;
+  rtnCode: string;
+  rtnMsg: string | null;
+  receivedAt: string;
+}
+
+/** 信用卡訂單尚未付款 → 顯示「前往付款」。 */
+export function needsOnlinePayment(order: Pick<Order, 'paymentMethod' | 'status'>): boolean {
+  return order.paymentMethod === 'CREDIT_CARD' && order.status === 'PENDING_PAYMENT';
 }
 
 export interface AdminOrderSearch {

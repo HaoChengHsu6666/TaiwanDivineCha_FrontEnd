@@ -2,14 +2,18 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { AdminProductRequest, AdminProductSearch, Product } from '../models/product.model';
+import {
+  AdminProductRequest, AdminProductSearch, AdminVariantRequest, InventoryMovement, Product, ProductVariant
+} from '../models/product.model';
+import { PageResponse } from '../models/order.model';
 
-/** 後台商品管理 API (/api/admin/products，後端只允許 ADMIN)。沒有刪除，用下架代替。 */
+/** 後台商品與規格管理 API (/api/admin/products、/api/admin/variants，後端只允許 ADMIN)。沒有刪除，用下架代替。 */
 @Injectable({
   providedIn: 'root'
 })
 export class AdminProductService {
   private apiUrl = `${environment.apiUrl}/admin/products`;
+  private variantUrl = `${environment.apiUrl}/admin/variants`;
 
   constructor(private http: HttpClient) { }
 
@@ -27,19 +31,14 @@ export class AdminProductService {
     return this.http.get<Product>(`${this.apiUrl}/${encodeURIComponent(id)}`);
   }
 
-  /** 代碼重複回 409。 */
+  /** 新增商品與它的規格 (至少一個)；代碼或料號重複回 409。 */
   create(request: AdminProductRequest): Observable<Product> {
     return this.http.post<Product>(this.apiUrl, request);
   }
 
-  /** 不會改變代碼與庫存。 */
+  /** 只改商品本身 (不改代碼與規格)。 */
   update(id: string, request: AdminProductRequest): Observable<Product> {
     return this.http.put<Product>(`${this.apiUrl}/${encodeURIComponent(id)}`, request);
-  }
-
-  /** 以增減量調整庫存 (入庫為正、盤損為負)；調整後小於 0 回 409。 */
-  adjustStock(id: string, delta: number): Observable<Product> {
-    return this.http.post<Product>(`${this.apiUrl}/${encodeURIComponent(id)}/stock`, { delta });
   }
 
   /**
@@ -54,5 +53,37 @@ export class AdminProductService {
 
   setActive(id: string, active: boolean): Observable<Product> {
     return this.http.put<Product>(`${this.apiUrl}/${encodeURIComponent(id)}/active`, { active });
+  }
+
+  // ---- 規格 (SKU) 與庫存：/api/admin/products/{id}/variants、/api/admin/variants/** ----
+
+  /** 為商品新增規格；料號重複回 409。 */
+  addVariant(productId: string, request: AdminVariantRequest): Observable<ProductVariant> {
+    return this.http.post<ProductVariant>(`${this.apiUrl}/${encodeURIComponent(productId)}/variants`, request);
+  }
+
+  /** 修改規格 (不改料號與庫存)；request.version 需為讀取時的版本，期間被別人改過回 409。 */
+  updateVariant(variantId: number, request: AdminVariantRequest): Observable<ProductVariant> {
+    return this.http.put<ProductVariant>(`${this.variantUrl}/${variantId}`, request);
+  }
+
+  setVariantActive(variantId: number, active: boolean): Observable<ProductVariant> {
+    return this.http.put<ProductVariant>(`${this.variantUrl}/${variantId}/active`, { active });
+  }
+
+  /** 以增減量調整規格庫存 (入庫為正、盤損為負，記入庫存帳)；調整後小於 0 回 409。 */
+  adjustVariantStock(variantId: number, delta: number, note?: string): Observable<ProductVariant> {
+    return this.http.post<ProductVariant>(`${this.variantUrl}/${variantId}/stock`, { delta, note: note || null });
+  }
+
+  /** 庫存異動紀錄，新的在前。 */
+  movements(variantId: number, page = 0, size = 20): Observable<PageResponse<InventoryMovement>> {
+    const params = new HttpParams().set('page', page).set('size', size);
+    return this.http.get<PageResponse<InventoryMovement>>(`${this.variantUrl}/${variantId}/movements`, { params });
+  }
+
+  /** 低庫存提醒：上架規格中庫存小於或等於門檻者 (附商品名稱)。 */
+  lowStock(): Observable<ProductVariant[]> {
+    return this.http.get<ProductVariant[]>(`${this.variantUrl}/low-stock`);
   }
 }

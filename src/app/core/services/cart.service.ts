@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { Cart } from '../models/cart.model';
@@ -16,16 +16,16 @@ export class CartService {
     return this.http.get<Cart>(this.apiUrl);
   }
 
-  addToCart(productId: string, quantity: number, weight: number): Observable<void> {
-    return this.http.post<void>(`${this.apiUrl}/items`, { productId, quantity, weight });
+  addToCart(variantId: number, quantity: number): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}/items`, { variantId, quantity });
   }
 
-  updateCartItem(productId: string, quantity: number, weight: number): Observable<void> {
-    return this.http.put<void>(`${this.apiUrl}/items`, { productId, quantity, weight });
+  /** quantity 為 0 時移除該項目。 */
+  updateCartItem(variantId: number, quantity: number): Observable<void> {
+    return this.http.put<void>(`${this.apiUrl}/items`, { variantId, quantity });
   }
 
-  removeCartItem(productId: string, weight: number): Observable<void> {
-    const params = new HttpParams().set('weight', weight.toString());
-    return this.http.delete<void>(`${this.apiUrl}/items/${productId}`, { params });
+  removeCartItem(variantId: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/items/${variantId}`);
   }
 }

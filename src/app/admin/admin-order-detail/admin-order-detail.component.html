@@ -75,11 +75,43 @@
       <h3>商品明細</h3>
       <table>
         <tr *ngFor="let item of d.order.items">
-          <td>{{ item.productName }} ({{ item.weight }}g)</td>
+          <td>{{ item.productName }}（{{ item.variantLabel }}）</td>
           <td>NT$ {{ item.unitPrice | number:'1.0-0' }} × {{ item.quantity }}</td>
           <td>NT$ {{ item.subtotal | number:'1.0-0' }}</td>
         </tr>
       </table>
+    </section>
+
+    <section class="panel" *ngIf="d.payments?.length">
+      <h3>付款紀錄</h3>
+      <div class="table-wrap">
+        <table>
+          <tr *ngFor="let p of d.payments">
+            <td>{{ p.merchantTradeNo }}</td>
+            <td>{{ p.statusLabel }}<span *ngIf="p.simulated">（模擬）</span></td>
+            <td>NT$ {{ p.amount | number:'1.0-0' }}</td>
+            <td>{{ p.tradeNo || '—' }}</td>
+            <td>{{ (p.paidAt || p.createdDate) | date:'yyyy/MM/dd HH:mm' }}</td>
+          </tr>
+        </table>
+      </div>
+      <p *ngIf="d.order.status === 'REFUNDED' && d.order.paymentMethod === 'ATM_TRANSFER'">ATM 付款的退款需由店家匯回。</p>
+    </section>
+
+    <section class="panel" *ngIf="d.logisticsEvents?.length || canSimulateLogistics">
+      <h3>物流通知</h3>
+      <table *ngIf="d.logisticsEvents?.length">
+        <tr *ngFor="let e of d.logisticsEvents">
+          <td>{{ e.receivedAt | date:'yyyy/MM/dd HH:mm' }}</td>
+          <td>{{ e.eventLabel }}</td>
+          <td>{{ e.rtnCode }}</td>
+        </tr>
+      </table>
+      <div class="simulate" *ngIf="canSimulateLogistics">
+        <span>模擬金流模式：</span>
+        <button mat-stroked-button type="button" *ngFor="let s of logisticsSimulations"
+                [disabled]="working" (click)="simulateLogistics(s.event, s.label)">{{ s.label }}</button>
+      </div>
     </section>
 
     <section class="panel">

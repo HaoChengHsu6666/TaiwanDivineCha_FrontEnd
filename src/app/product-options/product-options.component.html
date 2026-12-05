@@ -1,30 +1,34 @@
 <h2 mat-dialog-title>{{ data.product.name }}</h2>
 <mat-dialog-content>
-  <p class="price">NT$ {{ displayPrice | number:'1.0-0' }}</p>
-  <p class="stock-note" *ngIf="data.product.stock <= lowStock">僅剩 {{ data.product.stock }} 件</p>
-  <p>請選擇重量和數量</p>
+  <ng-container *ngIf="selected() as variant">
+    <p class="price">NT$ {{ variant.price | number:'1.0-0' }}</p>
+    <p class="stock-note sold-out" *ngIf="variant.stock <= 0">此規格已售完</p>
+    <p class="stock-note" *ngIf="variant.stock > 0 && variant.stock <= lowStock">僅剩 {{ variant.stock }} 件</p>
+  </ng-container>
+  <p>請選擇規格和數量</p>
   <mat-form-field appearance="fill">
-    <mat-label>重量</mat-label>
-    <mat-select [(value)]="selectedWeight" (selectionChange)="calculatePrice()">
-      <mat-option [value]="150">150g (四兩)</mat-option>
-      <mat-option [value]="300">300g (半斤)</mat-option>
-      <mat-option [value]="600">600g (一斤)</mat-option>
+    <mat-label>規格</mat-label>
+    <mat-select [value]="selected()" (selectionChange)="select($event.value)">
+      <mat-option *ngFor="let v of variants" [value]="v">
+        {{ v.label }}・NT$ {{ v.price | number:'1.0-0' }}{{ v.stock <= 0 ? '（售完）' : '' }}
+      </mat-option>
     </mat-select>
   </mat-form-field>
 
   <div class="quantity-control">
-    <button mat-icon-button (click)="decrementQuantity()">
+    <button mat-icon-button type="button" aria-label="減少數量" (click)="decrementQuantity()">
       <mat-icon>remove</mat-icon>
     </button>
     <mat-form-field appearance="outline" class="quantity-input">
-      <input matInput type="number" [(ngModel)]="quantity" min="1" [max]="data.product.stock">
+      <input matInput type="number" aria-label="數量" [(ngModel)]="quantity" min="1" [max]="maxQuantity()">
     </mat-form-field>
-    <button mat-icon-button (click)="incrementQuantity()" [disabled]="quantity >= data.product.stock">
+    <button mat-icon-button type="button" aria-label="增加數量" (click)="incrementQuantity()"
+            [disabled]="quantity >= maxQuantity()">
       <mat-icon>add</mat-icon>
     </button>
   </div>
 </mat-dialog-content>
 <mat-dialog-actions>
   <button mat-button (click)="onNoClick()">取消</button>
-  <button mat-raised-button color="primary" (click)="addToCart()">加入購物車</button>
+  <button mat-raised-button color="primary" (click)="addToCart()" [disabled]="maxQuantity() <= 0">加入購物車</button>
 </mat-dialog-actions>

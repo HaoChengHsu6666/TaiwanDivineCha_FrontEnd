@@ -35,6 +35,41 @@ export function matchesSearch(product: Product, term: string): boolean {
     .some(text => text.toLowerCase().includes(keyword));
 }
 
+/** 規格類型，與後端 constant/VariantType 相同。 */
+export type VariantType = 'LOOSE_LEAF' | 'TEA_BAG' | 'GIFT_BOX';
+
+export const VARIANT_TYPE_LABELS: Record<VariantType, string> = {
+  LOOSE_LEAF: '散茶',
+  TEA_BAG: '茶包',
+  GIFT_BOX: '禮盒',
+};
+
+export const VARIANT_TYPES = Object.keys(VARIANT_TYPE_LABELS) as VariantType[];
+
+/**
+ * 商品規格 (SKU)：售價與庫存都在規格上，購物車與訂單以規格 id 為單位。
+ * 前台 API 只回傳上架的規格；lowStockThreshold 以下的欄位只在後台 API 出現。
+ */
+export interface ProductVariant {
+  id: number;
+  sku: string;
+  type: VariantType;
+  /** 顯示名稱，例如「150g (四兩)」「茶包 10 入」。 */
+  label: string;
+  netWeightGrams?: number | null;
+  price: number;
+  stock: number;
+  active: boolean;
+  sortOrder: number;
+  lowStockThreshold?: number;
+  lowStock?: boolean;
+  /** 樂觀鎖版本：修改規格時原樣送回，期間被別人改過 → 409。 */
+  version?: number;
+  /** 只在低庫存清單出現。 */
+  productId?: string;
+  productName?: string;
+}
+
 export interface Product {
   id: string; // 商品代碼 (slug)，例如 'sanxia-biluochun'
   name: string;
@@ -42,20 +77,49 @@ export interface Product {
   imageUrl: string;
   detailImages: string[];
   description: string;
-  /** 一斤 (600g) 的價格；半斤 ×0.5、四兩 ×0.25 (後端 util/WeightPricing)。 */
-  price: number;
-  /** 包裝規格說明 (選填、僅供顯示)。 */
-  weight?: string | null;
   features: string[];
   origin?: string | null;
-  /** 庫存件數 (不分重量規格)。 */
-  stock: number;
+  /** 上架規格中最低的售價 (沒有上架規格時為 null)。 */
+  minPrice: number | null;
+  /** 上架規格的庫存合計。 */
+  totalStock: number;
+  /** 依 sortOrder 排序；前台只含上架的規格，後台包含全部。 */
+  variants: ProductVariant[];
   /** 前台 API 只回傳上架商品；後台可看到 false (已下架)。 */
   active: boolean;
   lastModifiedDate?: string;
 }
 
-/** 後台新增 / 修改商品。id 只在新增時使用；stock 只在新增時作為初始庫存 (之後用調整庫存)。 */
+/** 前台預設選取的規格：第一個有庫存的上架規格，都售完時取第一個上架規格。 */
+export function defaultVariant(product: Product): ProductVariant | undefined {
+  const listed = product.variants.filter(v => v.active);
+  return listed.find(v => v.stock > 0) ?? listed[0];
+}
+
+/** 商品列表的價格文字：只有一種售價時「NT$ 800」，多種時「NT$ 200 起」。 */
+export function priceText(product: Product): string {
+  if (product.minPrice == null) {
+    return '';
+  }
+  const prices = new Set(product.variants.filter(v => v.active).map(v => v.price));
+  return `NT$ ${product.minPrice.toLocaleString('en-US')}${prices.size > 1 ? ' 起' : ''}`;
+}
+
+/** 後台新增 / 修改規格 (後端 dto/admin/AdminVariantRequest)。sku 與 stock 只在新增時使用。 */
+export interface AdminVariantRequest {
+  sku?: string;
+  type: VariantType;
+  label: string;
+  netWeightGrams?: number | null;
+  price: number;
+  stock?: number;
+  lowStockThreshold?: number;
+  active?: boolean;
+  sortOrder?: number;
+  version?: number;
+}
+
+/** 後台新增 / 修改商品。id 與 variants 只在新增時使用 (之後用規格 API)。 */
 export interface AdminProductRequest {
   id?: string;
   name: string;
@@ -63,12 +127,23 @@ export interface AdminProductRequest {
   imageUrl: string;
   detailImages: string[];
   description: string;
-  price: number;
-  stock?: number;
-  weight?: string | null;
   features: string[];
   origin?: string | null;
   active?: boolean;
+  variants?: AdminVariantRequest[];
+}
+
+/** 庫存異動紀錄 (後端 dto/admin/InventoryMovementDto)。 */
+export interface InventoryMovement {
+  id: number;
+  delta: number;
+  stockAfter: number;
+  reason: 'INITIAL' | 'ORDER' | 'CANCEL' | 'EXPIRY' | 'ADMIN_ADJUST';
+  reasonLabel: string;
+  orderNumber?: string | null;
+  actorUserId?: number | null;
+  note?: string | null;
+  createdDate: string;
 }
 
 export interface AdminProductSearch {

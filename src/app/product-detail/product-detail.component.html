@@ -34,7 +34,7 @@
     <div class="product-info">
       <h1>{{ product.name }}</h1>
       <p class="category">{{ categoryLabel(product.category) }}</p>
-      <p class="price">NT$ {{ displayPrice | number:'1.0-0' }}</p>
+      <p class="price" *ngIf="selected() as variant">NT$ {{ variant.price | number:'1.0-0' }}</p>
       <p class="description">{{ product.description }}</p>
 
       <div class="product-meta" *ngIf="product.origin">
@@ -47,15 +47,18 @@
         </ul>
       </div>
 
-      <p class="stock-note sold-out" *ngIf="product.stock <= 0">已售完</p>
-      <p class="stock-note" *ngIf="product.stock > 0 && product.stock <= lowStock">僅剩 {{ product.stock }} 件</p>
+      <p class="stock-note sold-out" *ngIf="product.totalStock <= 0">已售完</p>
+      <ng-container *ngIf="selected() as variant">
+        <p class="stock-note sold-out" *ngIf="product.totalStock > 0 && variant.stock <= 0">此規格已售完，請選擇其他規格</p>
+        <p class="stock-note" *ngIf="variant.stock > 0 && variant.stock <= lowStock">僅剩 {{ variant.stock }} 件</p>
+      </ng-container>
 
       <mat-form-field appearance="fill">
-        <mat-label>重量</mat-label>
-        <mat-select [(value)]="selectedWeight" (selectionChange)="calculatePrice()">
-          <mat-option [value]="150">150g (四兩)</mat-option>
-          <mat-option [value]="300">300g (半斤)</mat-option>
-          <mat-option [value]="600">600g (一斤)</mat-option>
+        <mat-label>規格</mat-label>
+        <mat-select [value]="selected()" (selectionChange)="selectVariant($event.value)">
+          <mat-option *ngFor="let v of product.variants" [value]="v">
+            {{ v.label }}・NT$ {{ v.price | number:'1.0-0' }}{{ v.stock <= 0 ? '（售完）' : '' }}
+          </mat-option>
         </mat-select>
       </mat-form-field>
 
@@ -64,15 +67,15 @@
           <mat-icon>remove</mat-icon>
         </button>
         <span>{{ quantity }}</span>
-        <button mat-icon-button type="button" aria-label="增加數量" (click)="increaseQuantity(product.stock)"
-                [disabled]="quantity >= product.stock">
+        <button mat-icon-button type="button" aria-label="增加數量" (click)="increaseQuantity()"
+                [disabled]="quantity >= maxQuantity()">
           <mat-icon>add</mat-icon>
         </button>
       </div>
 
-      <button mat-raised-button color="primary" class="add-to-cart-button" (click)="addToCart(product)"
-              [disabled]="product.stock <= 0">
-        {{ product.stock > 0 ? '加入購物車' : '已售完' }}
+      <button mat-raised-button color="primary" class="add-to-cart-button" (click)="addToCart()"
+              [disabled]="maxQuantity() <= 0">
+        {{ product.totalStock <= 0 ? '已售完' : maxQuantity() > 0 ? '加入購物車' : '此規格已售完' }}
       </button>
     </div>
   </ng-container>

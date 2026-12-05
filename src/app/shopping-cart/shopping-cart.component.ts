@@ -45,7 +45,7 @@ export class ShoppingCartComponent implements OnInit {
     if (newQuantity < 0) {
       return; // Prevent negative quantity
     }
-    this.cartService.updateCartItem(item.productId, newQuantity, item.weight).subscribe({
+    this.cartService.updateCartItem(item.variantId, newQuantity).subscribe({
       next: () => {
         this.loadCart(); // Reload cart to reflect changes
       },
@@ -56,7 +56,7 @@ export class ShoppingCartComponent implements OnInit {
   }
 
   removeItem(item: CartItem): void {
-    this.cartService.removeCartItem(item.productId, item.weight).subscribe({
+    this.cartService.removeCartItem(item.variantId).subscribe({
       next: () => {
         this.loadCart(); // Reload cart to reflect changes
       },

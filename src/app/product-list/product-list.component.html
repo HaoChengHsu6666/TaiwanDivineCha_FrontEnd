@@ -14,15 +14,15 @@
         <div class="product-content">
           <h3>{{ product.name }}</h3>
           <p class="category-tag">{{ categoryLabel(product.category) }}</p>
-          <p class="price">NT$ {{ product.price | number:'1.0-0' }} / 斤</p>
-          <p class="stock-note sold-out" *ngIf="product.stock <= 0">已售完</p>
-          <p class="stock-note" *ngIf="product.stock > 0 && product.stock <= lowStock">僅剩 {{ product.stock }} 件</p>
+          <p class="price">{{ priceText(product) }}</p>
+          <p class="stock-note sold-out" *ngIf="product.totalStock <= 0">已售完</p>
+          <p class="stock-note" *ngIf="product.totalStock > 0 && product.totalStock <= lowStock">僅剩 {{ product.totalStock }} 件</p>
         </div>
       </a>
       <div class="product-actions">
         <button class="action-button" [routerLink]="['/product', product.id]">查看詳情</button>
-        <button class="action-button" (click)="openOptionsDialog(product)" [disabled]="product.stock <= 0">
-          {{ product.stock > 0 ? '選購此產品' : '已售完' }}
+        <button class="action-button" (click)="openOptionsDialog(product)" [disabled]="product.totalStock <= 0">
+          {{ product.totalStock > 0 ? '選購此產品' : '已售完' }}
         </button>
       </div>
     </div>

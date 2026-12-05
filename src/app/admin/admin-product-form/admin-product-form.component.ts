@@ -9,7 +9,8 @@ import { AdminProductService } from '../../core/services/admin-product.service';
 import {
   AdminProductRequest, PRODUCT_CATEGORIES, PRODUCT_CATEGORY_LABELS, Product, ProductCategory
 } from '../../core/models/product.model';
-import { IMAGE_UPLOAD, PRODUCT_ID_PATTERN, PRODUCT_LIMITS, linesToList } from '../../core/validators/product-rules';
+import { IMAGE_UPLOAD, PRODUCT_ID_PATTERN, PRODUCT_LIMITS, VARIANT_LIMITS, linesToList } from '../../core/validators/product-rules';
+import { LOOSE_LEAF_PRESETS, VariantForm, buildVariantForm, toVariantRequest } from '../variant-form';
 
 /** 多行清單欄位：最多 N 行、每行最多 M 字。 */
 function lineListValidator(maxLines: number, maxLength: number) {
@@ -24,7 +25,8 @@ function lineListValidator(maxLines: number, maxLength: number) {
 
 /**
  * 後台商品表單：/admin/products/new (新增) 與 /admin/products/:id (編輯)。
- * 商品代碼建立後不可修改；庫存只在新增時填初始值，之後用「調整庫存」(增減量)，避免覆蓋同時發生的下單扣庫存。
+ * 商品代碼建立後不可修改。售價與庫存在規格 (SKU) 上：新增時連同規格一起建立，
+ * 之後在規格面板 (AdminVariantPanelComponent) 修改規格、以增減量調整庫存。
  */
 @Component({
   selector: 'app-admin-product-form',
@@ -37,7 +39,6 @@ export class AdminProductFormComponent implements OnInit {
   isNew = true;
   loading = false;
   saving = false;
-  adjusting = false;
   errorMessage = '';
 
   readonly categories = PRODUCT_CATEGORIES;
@@ -57,19 +58,15 @@ export class AdminProductFormComponent implements OnInit {
     imageUrl: ['', [Validators.required, Validators.maxLength(PRODUCT_LIMITS.imageUrlMax)]],
     detailImages: ['', lineListValidator(PRODUCT_LIMITS.listMax, PRODUCT_LIMITS.imageUrlMax)],
     description: ['', [Validators.required, Validators.maxLength(PRODUCT_LIMITS.descriptionMax)]],
-    price: this.fb.control<number | null>(null, [
-      Validators.required, Validators.min(PRODUCT_LIMITS.priceMin), Validators.max(PRODUCT_LIMITS.priceMax)]),
-    stock: this.fb.control<number | null>(0, [
-      Validators.required, Validators.min(0), Validators.max(PRODUCT_LIMITS.stockMax)]),
-    weight: ['', Validators.maxLength(PRODUCT_LIMITS.weightMax)],
     features: ['', lineListValidator(PRODUCT_LIMITS.listMax, PRODUCT_LIMITS.featureMax)],
     origin: ['', Validators.maxLength(PRODUCT_LIMITS.originMax)],
     active: true,
   });
 
-  /** 編輯模式的庫存調整 (增減量，入庫為正、盤損為負)。 */
-  readonly stockDelta = this.fb.control<number | null>(null, [
-    Validators.required, Validators.min(-PRODUCT_LIMITS.stockMax), Validators.max(PRODUCT_LIMITS.stockMax)]);
+  /** 新增模式的規格 (至少一個；預設散茶三規格，料號跟著商品代碼產生)。編輯模式改用規格面板。 */
+  readonly variants = this.fb.array<VariantForm>(
+    LOOSE_LEAF_PRESETS.map(p => buildVariantForm(this.fb, { type: 'LOOSE_LEAF', label: p.label, netWeightGrams: p.grams })),
+    [Validators.required, Validators.maxLength(VARIANT_LIMITS.perProductMax)]);
 
   constructor(
     private fb: NonNullableFormBuilder,
@@ -85,9 +82,20 @@ export class AdminProductFormComponent implements OnInit {
       this.isNew = false;
       // 代碼不可修改、庫存改用「調整庫存」→ 不參與驗證與送出
       this.form.controls.id.disable();
-      this.form.controls.stock.disable();
       this.load(id);
+    } else {
+      // 料號預設為「商品代碼-LL150」等；管理員手動改過的料號 (dirty) 不再跟著變
+      this.form.controls.id.valueChanges.subscribe(productId => this.syncSkus(productId.trim()));
     }
+  }
+
+  private syncSkus(productId: string): void {
+    this.variants.controls.forEach((row, i) => {
+      const preset = LOOSE_LEAF_PRESETS[i];
+      if (preset && !row.controls.sku.dirty) {
+        row.controls.sku.setValue(productId ? `${productId}-${preset.suffix}` : '');
+      }
+    });
   }
 
   get c() {
@@ -180,8 +188,9 @@ export class AdminProductFormComponent implements OnInit {
     if (this.saving) {
       return;
     }
-    if (this.form.invalid) {
+    if (this.form.invalid || (this.isNew && this.variants.invalid)) {
       this.form.markAllAsTouched();
+      this.variants.markAllAsTouched();
       this.snackBar.open('請檢查標示紅色的欄位。', '關閉', { duration: 4000 });
       return;
     }
@@ -203,31 +212,15 @@ export class AdminProductFormComponent implements OnInit {
     });
   }
 
-  adjustStock(): void {
-    const delta = this.stockDelta.value;
-    if (this.adjusting || !this.product) {
-      return;
+  /** 規格面板回報資料已過期 (例如 409)：重新載入商品與規格。 */
+  reload(): void {
+    if (this.product) {
+      this.load(this.product.id);
     }
-    if (this.stockDelta.invalid || delta === null || !Number.isInteger(delta) || delta === 0) {
-      this.snackBar.open('請輸入不為 0 的整數 (入庫填正數，盤損填負數)。', '關閉', { duration: 4000 });
-      return;
-    }
-    this.adjusting = true;
-    this.adminProductService.adjustStock(this.product.id, delta)
-      .pipe(finalize(() => this.adjusting = false))
-      .subscribe({
-        next: (updated) => {
-          this.product = updated;
-          this.stockDelta.reset();
-          this.snackBar.open(`庫存已${delta > 0 ? '增加' : '減少'} ${Math.abs(delta)} 件，目前 ${updated.stock} 件`,
-            '關閉', { duration: 4000 });
-        },
-        error: (err: HttpErrorResponse) => this.showError(err, '調整庫存失敗，請稍後再試。')
-      });
   }
 
   private load(id: string): void {
-    this.loading = true;
+    this.loading = !this.product; // 重新載入時保留畫面，不閃爍
     this.adminProductService.get(id).subscribe({
       next: (product) => {
         this.loading = false;
@@ -249,9 +242,6 @@ export class AdminProductFormComponent implements OnInit {
       imageUrl: product.imageUrl,
       detailImages: (product.detailImages ?? []).join('\n'),
       description: product.description ?? '',
-      price: product.price,
-      stock: product.stock,
-      weight: product.weight ?? '',
       features: (product.features ?? []).join('\n'),
       origin: product.origin ?? '',
       active: product.active,
@@ -267,15 +257,13 @@ export class AdminProductFormComponent implements OnInit {
       imageUrl: v.imageUrl.trim(),
       detailImages: linesToList(v.detailImages),
       description: v.description.trim(),
-      price: Number(v.price),
-      weight: v.weight.trim() || null,
       features: linesToList(v.features),
       origin: v.origin.trim() || null,
       active: v.active,
     };
     if (this.isNew) {
       request.id = v.id.trim();
-      request.stock = Number(v.stock);
+      request.variants = this.variants.controls.map((row, i) => ({ ...toVariantRequest(row, true), sortOrder: i + 1 }));
     }
     return request;
   }

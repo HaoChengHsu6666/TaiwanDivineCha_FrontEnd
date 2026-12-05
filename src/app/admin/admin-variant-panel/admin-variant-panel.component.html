@@ -1,0 +1,133 @@
+<!-- 規格欄位 (新增商品的規格列、既有規格、新增規格共用) -->
+<ng-template #fields let-form let-isNew="isNew">
+  <div class="fields" [formGroup]="form">
+    <mat-form-field>
+      <mat-label>料號 (SKU)</mat-label>
+      <input matInput formControlName="sku" placeholder="tea-LL150">
+      <mat-error *ngIf="form.controls.sku.hasError('required')">請填寫料號</mat-error>
+      <mat-error *ngIf="form.controls.sku.hasError('pattern')">2–64 個英數字、- 或 _</mat-error>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>類型</mat-label>
+      <mat-select formControlName="type">
+        <mat-option *ngFor="let t of types" [value]="t">{{ typeLabels[t] }}</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field class="wide">
+      <mat-label>規格名稱</mat-label>
+      <input matInput formControlName="label" [maxlength]="limits.labelMax" placeholder="150g (四兩)、茶包 10 入">
+      <mat-error>請填寫規格名稱 (最多 50 字)</mat-error>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>淨重 g (選填)</mat-label>
+      <input matInput type="number" formControlName="netWeightGrams" min="1">
+      <mat-error>1 – 100,000</mat-error>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>售價</mat-label>
+      <input matInput type="number" formControlName="price" min="1">
+      <mat-error>請填寫 1 – 1,000,000</mat-error>
+    </mat-form-field>
+    <mat-form-field *ngIf="isNew">
+      <mat-label>初始庫存</mat-label>
+      <input matInput type="number" formControlName="stock" min="0">
+      <mat-error>0 – 100,000</mat-error>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>低庫存門檻</mat-label>
+      <input matInput type="number" formControlName="lowStockThreshold" min="0">
+      <mat-error>0 – 100,000</mat-error>
+    </mat-form-field>
+    <mat-form-field *ngIf="!isNew">
+      <mat-label>排序</mat-label>
+      <input matInput type="number" formControlName="sortOrder" min="0">
+      <mat-error>0 – 999</mat-error>
+    </mat-form-field>
+  </div>
+</ng-template>
+
+<!-- 新增商品：規格列屬於商品表單 -->
+<section class="panel" *ngIf="createForms">
+  <h3>規格與售價</h3>
+  <p class="hint">至少一個規格。料號建立後不可修改；之後可在編輯頁新增規格、調整庫存。</p>
+  <div class="variant" *ngFor="let form of createForms.controls; let i = index">
+    <ng-container *ngTemplateOutlet="fields; context: { $implicit: form, isNew: true }"></ng-container>
+    <button mat-button type="button" color="warn" [disabled]="createForms.length <= 1" (click)="removeCreateRow(i)">
+      移除此規格
+    </button>
+  </div>
+  <button mat-stroked-button type="button" [disabled]="createForms.length >= limits.perProductMax" (click)="addCreateRow()">
+    + 新增規格
+  </button>
+</section>
+
+<!-- 編輯商品：每個規格各自儲存與調整庫存 -->
+<section class="panel" *ngIf="product">
+  <h3>規格、售價與庫存</h3>
+  <p class="hint" *ngIf="rows.length === 0">此商品還沒有規格，前台無法購買。</p>
+
+  <div class="variant" *ngFor="let row of rows" [class.inactive]="!row.variant.active">
+    <div class="head">
+      <strong>{{ row.variant.label }}</strong>
+      <code>{{ row.variant.sku }}</code>
+      <span class="tag">{{ typeLabels[row.variant.type] }}</span>
+      <span class="tag" *ngIf="!row.variant.active">已下架</span>
+      <span class="tag warn" *ngIf="row.variant.lowStock">低庫存</span>
+    </div>
+
+    <ng-container *ngTemplateOutlet="fields; context: { $implicit: row.form, isNew: false }"></ng-container>
+    <div class="row-actions">
+      <button mat-stroked-button color="primary" type="button" [disabled]="row.busy || row.form.pristine" (click)="save(row)">
+        儲存規格
+      </button>
+      <button mat-button type="button" [color]="row.variant.active ? 'warn' : 'primary'" [disabled]="row.busy"
+              (click)="toggleActive(row)">
+        {{ row.variant.active ? '下架此規格' : '上架此規格' }}
+      </button>
+    </div>
+
+    <div class="stock-box">
+      <span class="stock">庫存 <strong>{{ row.variant.stock }}</strong> 件</span>
+      <mat-form-field class="delta">
+        <mat-label>調整數量</mat-label>
+        <input matInput type="number" [formControl]="row.delta" placeholder="+20 或 -3">
+      </mat-form-field>
+      <mat-form-field class="note">
+        <mat-label>備註 (選填)</mat-label>
+        <input matInput [formControl]="row.note" [maxlength]="limits.noteMax" placeholder="進貨、盤損…">
+      </mat-form-field>
+      <button mat-stroked-button type="button" [disabled]="row.busy" (click)="adjust(row)">調整庫存</button>
+      <button mat-button type="button" (click)="toggleMovements(row)">
+        {{ row.movementsOpen ? '隱藏紀錄' : '異動紀錄' }}
+      </button>
+    </div>
+
+    <div class="table-wrap" *ngIf="row.movementsOpen">
+      <table class="movements">
+        <thead><tr><th>時間</th><th>原因</th><th>增減</th><th>結存</th><th>訂單 / 備註</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let m of row.movements">
+            <td>{{ m.createdDate | date:'yyyy/MM/dd HH:mm' }}</td>
+            <td>{{ m.reasonLabel }}</td>
+            <td [class.minus]="m.delta < 0">{{ m.delta > 0 ? '+' : '' }}{{ m.delta }}</td>
+            <td>{{ m.stockAfter }}</td>
+            <td>{{ m.orderNumber || m.note || '' }}</td>
+          </tr>
+          <tr *ngIf="row.movements?.length === 0"><td colspan="5">尚無紀錄</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="variant" *ngIf="addOpen">
+    <div class="head"><strong>新增規格</strong></div>
+    <ng-container *ngTemplateOutlet="fields; context: { $implicit: newForm, isNew: true }"></ng-container>
+    <div class="row-actions">
+      <button mat-raised-button color="primary" type="button" [disabled]="adding" (click)="addVariant()">
+        {{ adding ? '新增中…' : '建立規格' }}
+      </button>
+      <button mat-button type="button" (click)="addOpen = false">取消</button>
+    </div>
+  </div>
+  <button mat-stroked-button type="button" *ngIf="!addOpen" (click)="addOpen = true">+ 新增規格</button>
+</section>

@@ -1,49 +1,49 @@
-import { Component, Inject, OnInit } from '@angular/core';
+import { Component, Inject, computed, signal } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
-import { LOW_STOCK_THRESHOLD, Product } from '../core/models/product.model';
+import { LOW_STOCK_THRESHOLD, Product, ProductVariant, defaultVariant } from '../core/models/product.model';
 import { MatSnackBar } from '@angular/material/snack-bar';
+
+/** 選購對話框的結果：選定的規格與數量。 */
+export interface ProductOptionsResult {
+  variant: ProductVariant;
+  quantity: number;
+}
 
 @Component({
   selector: 'app-product-options',
   templateUrl: './product-options.component.html',
   styleUrls: ['./product-options.component.scss']
 })
-export class ProductOptionsComponent implements OnInit {
+export class ProductOptionsComponent {
 
-  selectedWeight: number = 600; // Default weight to one jin
+  /** 前台 API 只回傳上架的規格。 */
+  readonly variants: ProductVariant[];
+  readonly selected = signal<ProductVariant | undefined>(undefined);
+  /** 數量上限為所選規格的庫存 (後端加入購物車時會再檢查一次)。 */
+  readonly maxQuantity = computed(() => this.selected()?.stock ?? 0);
   quantity = 1;
-  basePrice: number = 0;
-  displayPrice: number = 0;
   readonly lowStock = LOW_STOCK_THRESHOLD;
 
   constructor(
-    public dialogRef: MatDialogRef<ProductOptionsComponent>,
+    public dialogRef: MatDialogRef<ProductOptionsComponent, ProductOptionsResult>,
     @Inject(MAT_DIALOG_DATA) public data: { product: Product },
     private snackBar: MatSnackBar
-  ) { }
-
-  ngOnInit(): void {
-    this.basePrice = this.data.product.price;
-    this.calculatePrice();
+  ) {
+    this.variants = data.product.variants.filter(v => v.active);
+    this.selected.set(defaultVariant(data.product));
   }
 
-  calculatePrice(): void {
-    let multiplier = 1;
-    if (this.selectedWeight === 300) {
-      multiplier = 0.5;
-    } else if (this.selectedWeight === 150) {
-      multiplier = 0.25;
-    }
-    this.displayPrice = Math.round(this.basePrice * multiplier);
+  select(variant: ProductVariant): void {
+    this.selected.set(variant);
+    this.quantity = Math.max(1, Math.min(this.quantity, variant.stock));
   }
 
   onNoClick(): void {
     this.dialogRef.close();
   }
 
-  /** 數量上限為目前庫存 (後端加入購物車時會再檢查一次)。 */
   incrementQuantity(): void {
-    if (this.quantity < this.data.product.stock) {
+    if (this.quantity < this.maxQuantity()) {
       this.quantity++;
     }
   }
@@ -55,25 +55,19 @@ export class ProductOptionsComponent implements OnInit {
   }
 
   addToCart(): void {
-    if (!this.selectedWeight) {
-      this.snackBar.open('請選擇重量', '關閉', { duration: 3000 });
+    const variant = this.selected();
+    if (!variant) {
+      this.snackBar.open('請選擇規格', '關閉', { duration: 3000 });
       return;
     }
-
     if (!Number.isInteger(this.quantity) || this.quantity <= 0) {
       this.snackBar.open('數量必須是大於 0 的整數', '關閉', { duration: 3000 });
       return;
     }
-
-    if (this.quantity > this.data.product.stock) {
-      this.snackBar.open(`庫存不足，目前剩 ${this.data.product.stock} 件`, '關閉', { duration: 3000 });
+    if (this.quantity > variant.stock) {
+      this.snackBar.open(variant.stock > 0 ? `庫存不足，目前剩 ${variant.stock} 件` : '此規格已售完', '關閉', { duration: 3000 });
       return;
     }
-
-    this.dialogRef.close({
-      product: this.data.product,
-      quantity: this.quantity,
-      weight: this.selectedWeight
-    });
+    this.dialogRef.close({ variant, quantity: this.quantity });
   }
 }

@@ -4,6 +4,17 @@
     <button mat-raised-button color="primary" routerLink="/admin/products/new">新增商品</button>
   </div>
 
+  <section class="low-stock" *ngIf="lowStockVariants.length > 0">
+    <h3>低庫存提醒 ({{ lowStockVariants.length }})</h3>
+    <ul>
+      <li *ngFor="let v of lowStockVariants">
+        <a [routerLink]="['/admin/products', v.productId]">{{ v.productName }}（{{ v.label }}）</a>
+        <span [class.zero]="v.stock <= 0">庫存 {{ v.stock }} 件</span>
+        <small>門檻 {{ v.lowStockThreshold }}</small>
+      </li>
+    </ul>
+  </section>
+
   <form class="filters" [formGroup]="filterForm" (ngSubmit)="load()">
     <mat-form-field class="keyword">
       <mat-label>商品代碼 / 名稱</mat-label>
@@ -34,7 +45,7 @@
   <div class="table-wrap" *ngIf="!loading && !errorMessage">
     <table>
       <thead>
-        <tr><th></th><th>商品</th><th>分類</th><th>價格 / 斤</th><th>庫存</th><th>狀態</th><th></th></tr>
+        <tr><th></th><th>商品</th><th>分類</th><th>售價</th><th>庫存合計</th><th>狀態</th><th></th></tr>
       </thead>
       <tbody>
         <tr *ngFor="let p of products" [class.inactive]="!p.active">
@@ -44,8 +55,8 @@
             <small>{{ p.id }}</small>
           </td>
           <td>{{ categoryLabels[p.category] }}</td>
-          <td>NT$ {{ p.price | number:'1.0-0' }}</td>
-          <td [class.low]="p.stock <= lowStock">{{ p.stock }}</td>
+          <td>{{ priceText(p) || '—' }}<br><small>{{ p.variants.length }} 個規格</small></td>
+          <td [class.low]="hasLowStock(p)">{{ p.totalStock }}<small *ngIf="hasLowStock(p)"><br>有規格低庫存</small></td>
           <td>{{ p.active ? '上架中' : '已下架' }}</td>
           <td class="row-actions">
             <button mat-button type="button" [routerLink]="['/admin/products', p.id]">編輯</button>

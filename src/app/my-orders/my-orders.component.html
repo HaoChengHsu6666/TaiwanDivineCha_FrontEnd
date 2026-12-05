@@ -21,12 +21,18 @@
     <p>{{ deliveryLabels[o.deliveryMethod] }} / {{ paymentLabels[o.paymentMethod] }}，
       總金額 <strong>NT$ {{ o.totalAmount | number:'1.0-0' }}</strong></p>
     <p class="notice" *ngIf="o.paymentDeadline">
-      請於 {{ o.paymentDeadline | date:'yyyy/MM/dd HH:mm' }} 前完成轉帳，逾期未付款將自動取消。
+      請於 {{ o.paymentDeadline | date:'yyyy/MM/dd HH:mm' }} 前完成{{ o.paymentMethod === 'CREDIT_CARD' ? '信用卡付款' : '轉帳' }}，逾期未付款將自動取消。
     </p>
+    <p class="notice" *ngIf="o.status === 'SHIPPED' && o.storeArrivedAt">
+      商品已送達門市，請攜帶證件至「{{ o.pickupStoreName }}」付款取貨。
+    </p>
+    <p *ngIf="o.refundedAt">已於 {{ o.refundedAt | date:'yyyy/MM/dd HH:mm' }} 辦理退款。</p>
     <p *ngIf="o.trackingNumber">物流單號：{{ o.trackingNumber }}</p>
     <p class="notice" *ngIf="o.cancelReason">取消原因：{{ o.cancelReason }}</p>
 
     <div class="order-actions">
+      <a mat-raised-button color="primary" *ngIf="o.paymentMethod === 'CREDIT_CARD' && o.status === 'PENDING_PAYMENT'"
+         [routerLink]="['/order-complete', o.orderNumber]">前往付款</a>
       <button mat-button type="button" (click)="toggle(o.orderNumber)">
         {{ isExpanded(o.orderNumber) ? '收合明細' : '查看明細' }}
       </button>
@@ -66,7 +72,7 @@
         {{ o.pickupStoreAddress }}</p>
       <table>
         <tr *ngFor="let item of o.items">
-          <td>{{ item.productName }} ({{ item.weight }}g)</td>
+          <td>{{ item.productName }}（{{ item.variantLabel }}）</td>
           <td>NT$ {{ item.unitPrice | number:'1.0-0' }} × {{ item.quantity }}</td>
           <td>NT$ {{ item.subtotal | number:'1.0-0' }}</td>
         </tr>

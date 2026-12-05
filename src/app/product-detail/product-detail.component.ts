@@ -1,13 +1,13 @@
-import { Component, ComponentRef, OnDestroy, OnInit, ViewContainerRef } from '@angular/core';
+import { Component, ComponentRef, OnDestroy, OnInit, ViewContainerRef, computed, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { ProductService } from '../core/services/product.service';
-import { LOW_STOCK_THRESHOLD, Product, categoryLabel } from '../core/models/product.model';
+import { LOW_STOCK_THRESHOLD, Product, ProductVariant, categoryLabel, defaultVariant } from '../core/models/product.model';
 import { Observable, EMPTY, of } from 'rxjs';
 import { catchError, switchMap, tap } from 'rxjs/operators';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Location } from '@angular/common';
-import { CartService } from '../core/services/cart.service'; // Import CartService
-import { MatSnackBar } from '@angular/material/snack-bar'; // Import MatSnackBar
+import { CartService } from '../core/services/cart.service';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { resolveAssetUrl } from '../core/utils/asset-url';
 
 @Component({
@@ -18,10 +18,10 @@ import { resolveAssetUrl } from '../core/utils/asset-url';
 export class ProductDetailComponent implements OnInit, OnDestroy {
 
   product$: Observable<Product | undefined> = EMPTY;
-  quantity: number = 1; // Default quantity for adding to cart
-  selectedWeight: number = 600; // Default weight to one jin
-  basePrice: number = 0;
-  displayPrice: number = 0;
+  quantity = 1;
+  /** 所選規格 (售價、庫存都看規格)；預設為第一個有庫存的上架規格。 */
+  readonly selected = signal<ProductVariant | undefined>(undefined);
+  readonly maxQuantity = computed(() => this.selected()?.stock ?? 0);
   loading = true;
   notFound = false;
   readonly lowStock = LOW_STOCK_THRESHOLD;
@@ -38,8 +38,8 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private productService: ProductService,
     private location: Location,
-    private cartService: CartService, // Inject CartService
-    private snackBar: MatSnackBar, // Inject MatSnackBar
+    private cartService: CartService,
+    private snackBar: MatSnackBar,
     private viewContainer: ViewContainerRef
   ) { }
 
@@ -62,9 +62,8 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
           this.gallery = [...new Set([product.imageUrl, ...(product.detailImages ?? [])].filter(src => !!src?.trim()))];
           this.activeIndex = 0;
           this.productName = product.name;
-          this.basePrice = product.price;
+          this.selected.set(defaultVariant(product));
           this.quantity = 1;
-          this.calculatePrice();
         }
       })
     );
@@ -109,37 +108,31 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
     });
   }
 
-  calculatePrice(): void {
-    let multiplier = 1;
-    if (this.selectedWeight === 300) {
-      multiplier = 0.5;
-    } else if (this.selectedWeight === 150) {
-      multiplier = 0.25;
-    }
-    this.displayPrice = Math.round(this.basePrice * multiplier);
+  selectVariant(variant: ProductVariant): void {
+    this.selected.set(variant);
+    this.quantity = Math.max(1, Math.min(this.quantity, variant.stock));
   }
 
   closeProductDetail(): void {
     this.location.back();
   }
 
-  addToCart(product: Product): void {
-    if (!product.id) {
-      this.snackBar.open('商品ID缺失，無法加入購物車', '關閉', { duration: 3000 });
+  addToCart(): void {
+    const variant = this.selected();
+    if (!variant) {
+      this.snackBar.open('請選擇規格', '關閉', { duration: 3000 });
       return;
     }
-
     if (this.quantity <= 0) {
       this.snackBar.open('數量必須大於0', '關閉', { duration: 3000 });
       return;
     }
-
-    if (product.stock !== undefined && this.quantity > product.stock) {
-      this.snackBar.open(`庫存不足，目前剩 ${product.stock} 件`, '關閉', { duration: 3000 });
+    if (this.quantity > variant.stock) {
+      this.snackBar.open(variant.stock > 0 ? `庫存不足，目前剩 ${variant.stock} 件` : '此規格已售完', '關閉', { duration: 3000 });
       return;
     }
 
-    this.cartService.addToCart(product.id, this.quantity, this.selectedWeight).subscribe({
+    this.cartService.addToCart(variant.id, this.quantity).subscribe({
       next: () => {
         this.snackBar.open('已加入購物車', '關閉', { duration: 3000 });
       },
@@ -153,9 +146,9 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
     });
   }
 
-  /** 數量上限為目前庫存 (後端加入購物車時會再檢查一次，包含購物車內已有的數量)。 */
-  increaseQuantity(stock: number): void {
-    if (this.quantity < stock) {
+  /** 數量上限為所選規格的庫存 (後端加入購物車時會再檢查一次，包含購物車內已有的數量)。 */
+  increaseQuantity(): void {
+    if (this.quantity < this.maxQuantity()) {
       this.quantity++;
     }
   }

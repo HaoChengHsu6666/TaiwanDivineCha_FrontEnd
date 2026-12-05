@@ -1,5 +1,10 @@
 import { Component } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { finalize } from 'rxjs';
+import { environment } from '../../environments/environment';
 
 export interface ContactUs {
   inquiryItem: string;
@@ -13,55 +18,50 @@ export interface ContactUs {
   remarks?: string;
 }
 
-// 定義 ApiResponse 介面，與後端保持一致
+/** 後端成功回應 ApiResponse；錯誤則是 ProblemDetail (ProblemDetailInterceptor 保證 error.message 為中文)。 */
 export interface ApiResponse {
   success: boolean;
   message: string;
 }
 
+const EMPTY_CONTACT: ContactUs = {
+  inquiryItem: '',
+  companyName: '',
+  contactPerson: '',
+  contactPhone: '',
+  email: ''
+};
+
 @Component({
   selector: 'app-contact-us',
+  standalone: true, // 惰性載入 (loadComponent)
+  imports: [CommonModule, FormsModule],
   templateUrl: './contact-us.component.html',
   styleUrls: ['./contact-us.component.scss']
 })
 export class ContactUsComponent {
 
-  contact: ContactUs = {
-    inquiryItem: '',
-    companyName: '',
-    contactPerson: '',
-    contactPhone: '',
-    email: ''
-  };
+  contact: ContactUs = { ...EMPTY_CONTACT };
+  submitting = false;
 
-  constructor(private http: HttpClient) { }
+  constructor(private http: HttpClient, private snackBar: MatSnackBar) { }
 
-  submitForm() {
-    // 移除 responseType: 'text'，讓 HttpClient 預設解析 JSON
-    this.http.post<ApiResponse>('/api/contactUs', this.contact).subscribe(
-      response => {
-        // 從 response 物件中取得 message
-        if (response.success) {
-          alert(response.message);
-          this.contact = {
-            inquiryItem: '',
-            companyName: '',
-            contactPerson: '',
-            contactPhone: '',
-            email: ''
-          };
-        } else {
-          alert('提交失敗：' + response.message);
+  submitForm(): void {
+    if (this.submitting) {
+      return;
+    }
+    this.submitting = true;
+    this.http.post<ApiResponse>(`${environment.apiUrl}/contactUs`, this.contact)
+      .pipe(finalize(() => this.submitting = false))
+      .subscribe({
+        next: response => {
+          this.snackBar.open(response.message || '表單已成功提交', '關閉', { duration: 5000 });
+          this.contact = { ...EMPTY_CONTACT };
+        },
+        // 400 欄位驗證、429 太頻繁、斷線等：訊息已由 ProblemDetailInterceptor 整理
+        error: (err: HttpErrorResponse) => {
+          this.snackBar.open(`提交失敗：${err.error?.message ?? '請稍後再試。'}`, '關閉', { duration: 6000 });
         }
-      },
-      error => {
-        // 400：後端欄位驗證失敗，回傳 { success: false, message } (中文訊息)
-        const message = error?.status === 400 && error.error?.message
-          ? error.error.message
-          : '請稍後再試';
-        alert('提交失敗：' + message);
-        console.error('提交表單時發生錯誤:', error);
-      }
-    );
+      });
   }
 }

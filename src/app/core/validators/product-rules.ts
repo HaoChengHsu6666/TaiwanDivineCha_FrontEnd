@@ -1,5 +1,6 @@
 /**
- * 後台商品表單規則 (前端)。後端對應：TaiwanDivineCha_BackEnd 的 dto/admin/AdminProductRequest.java，修改時兩邊必須同步。
+ * 後台商品表單規則 (前端)。後端對應：TaiwanDivineCha_BackEnd 的 dto/admin/AdminProductRequest.java
+ * 與 dto/admin/AdminVariantRequest.java，修改時兩邊必須同步。
  */
 
 /** 商品代碼：2–100 個英數字、- 或 _，以英數字開頭 (購物車與訂單以此參照，建立後不可修改)。 */
@@ -9,14 +10,29 @@ export const PRODUCT_LIMITS = {
   nameMax: 100,
   imageUrlMax: 255,
   descriptionMax: 2000,
-  priceMin: 1,
-  priceMax: 1_000_000,
-  stockMax: 100_000,
-  weightMax: 100,
   originMax: 100,
   listMax: 10,        // 特色、細節圖片各最多 10 項
   featureMax: 50,     // 每項特色最多 50 字
 } as const;
+
+/** 料號 (SKU)：2–64 個英數字、- 或 _，以英數字開頭，全站唯一，建立後不可修改。 */
+export const SKU_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{1,63}$/;
+
+export const VARIANT_LIMITS = {
+  labelMax: 50,
+  gramsMax: 100_000,
+  priceMin: 1,
+  priceMax: 1_000_000,
+  stockMax: 100_000,
+  thresholdMax: 100_000,
+  sortMax: 999,
+  noteMax: 200,
+  /** 一個商品最多 20 個規格 (新增商品時)。 */
+  perProductMax: 20,
+} as const;
+
+/** 新增規格時預設的低庫存門檻 (後端 ProductVariant 預設值)。 */
+export const DEFAULT_LOW_STOCK_THRESHOLD = 5;
 
 /** 圖片上傳 (後端 ProductImageStorage + spring.servlet.multipart.max-file-size)，兩邊需一致。 */
 export const IMAGE_UPLOAD = {

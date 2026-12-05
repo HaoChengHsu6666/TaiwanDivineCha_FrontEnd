@@ -43,7 +43,8 @@
 .status-PAID,
 .status-SHIPPED { background: #e3f2fd; color: #1565c0; }
 .status-COMPLETED { background: #e8f5e9; color: #2e7d32; }
-.status-CANCELLED { background: #f5f5f5; color: #757575; }
+.status-CANCELLED,
+.status-REFUNDED { background: #f5f5f5; color: #757575; }
 
 .notice,
 .error {

@@ -42,20 +42,6 @@
           </mat-form-field>
         </div>
 
-        <div class="row">
-          <mat-form-field>
-            <mat-label>價格 (每斤 600g)</mat-label>
-            <input matInput type="number" formControlName="price" min="1">
-            <mat-hint>半斤、四兩依此自動換算</mat-hint>
-            <mat-error *ngIf="c.price.invalid">請填寫 1 – 1,000,000 的價格</mat-error>
-          </mat-form-field>
-          <mat-form-field *ngIf="isNew">
-            <mat-label>初始庫存 (件)</mat-label>
-            <input matInput type="number" formControlName="stock" min="0">
-            <mat-error *ngIf="c.stock.invalid">請填寫 0 – 100,000 的數量</mat-error>
-          </mat-form-field>
-        </div>
-
         <div class="with-upload">
           <mat-form-field>
             <mat-label>主圖路徑</mat-label>
@@ -82,16 +68,10 @@
           <mat-error *ngIf="c.features.hasError('lineTooLong')">每項最多 50 個字</mat-error>
         </mat-form-field>
 
-        <div class="row">
-          <mat-form-field>
-            <mat-label>產地 (選填)</mat-label>
-            <input matInput formControlName="origin" [maxlength]="limits.originMax">
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label>包裝規格 (選填，僅供顯示)</mat-label>
-            <input matInput formControlName="weight" [maxlength]="limits.weightMax">
-          </mat-form-field>
-        </div>
+        <mat-form-field>
+          <mat-label>產地 (選填)</mat-label>
+          <input matInput formControlName="origin" [maxlength]="limits.originMax">
+        </mat-form-field>
 
         <div class="detail-images">
           <div class="detail-head">
@@ -117,6 +97,8 @@
           </mat-form-field>
         </div>
 
+        <app-admin-variant-panel *ngIf="isNew" [createForms]="variants"></app-admin-variant-panel>
+
         <div class="actions">
           <button mat-raised-button color="primary" type="submit" [disabled]="saving">
             {{ saving ? '儲存中…' : (isNew ? '建立商品' : '儲存變更') }}
@@ -129,19 +111,9 @@
           <img [src]="c.imageUrl.value | assetUrl" alt="主圖預覽">
         </div>
 
-        <div class="panel" *ngIf="product">
-          <h3>庫存</h3>
-          <p class="stock">目前 <strong>{{ product.stock }}</strong> 件</p>
-          <mat-form-field>
-            <mat-label>調整數量</mat-label>
-            <input matInput type="number" [formControl]="stockDelta" placeholder="+20 或 -3">
-            <mat-hint>入庫填正數、盤損填負數</mat-hint>
-          </mat-form-field>
-          <button mat-stroked-button color="primary" type="button" [disabled]="adjusting" (click)="adjustStock()">
-            調整庫存
-          </button>
-        </div>
       </aside>
     </div>
+
+    <app-admin-variant-panel *ngIf="product" [product]="product" (stale)="reload()"></app-admin-variant-panel>
   </ng-container>
 </div>

@@ -6,6 +6,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { finalize } from 'rxjs';
 import { AdminOrderService } from '../../core/services/admin-order.service';
+import { PaymentService } from '../../core/services/payment.service';
 import {
   AdminOrderDetail, DELIVERY_METHOD_LABELS, ORDER_ACTION_LABELS, ORDER_ACTOR_LABELS, ORDER_STATUS_LABELS,
   OrderAction, PAYMENT_METHOD_LABELS
@@ -26,6 +27,13 @@ export class AdminOrderDetailComponent implements OnInit {
   errorMessage = '';
   working = false;
   confirmingCancel = false;
+  /** 後端為模擬金流模式時，已出貨的超商訂單可模擬物流通知。 */
+  mockMode = false;
+  readonly logisticsSimulations = [
+    { event: 'ARRIVED', label: '模擬到店' },
+    { event: 'PICKED_UP', label: '模擬取貨' },
+    { event: 'RETURNED', label: '模擬退回' },
+  ] as const;
 
   readonly statusLabels = ORDER_STATUS_LABELS;
   readonly deliveryLabels = DELIVERY_METHOD_LABELS;
@@ -46,12 +54,38 @@ export class AdminOrderDetailComponent implements OnInit {
     private route: ActivatedRoute,
     private router: Router,
     private location: Location,
-    private snackBar: MatSnackBar
+    private snackBar: MatSnackBar,
+    private paymentService: PaymentService
   ) { }
 
   ngOnInit(): void {
     this.orderNumber = this.route.snapshot.paramMap.get('orderNumber') ?? '';
     this.load();
+    this.paymentService.config().subscribe(config => this.mockMode = config.mode === 'mock');
+  }
+
+  get canSimulateLogistics(): boolean {
+    const order = this.detail?.order;
+    return this.mockMode && order?.deliveryMethod === 'STORE_PICKUP' && order.status === 'SHIPPED';
+  }
+
+  simulateLogistics(event: 'ARRIVED' | 'PICKED_UP' | 'RETURNED', label: string): void {
+    if (this.working) {
+      return;
+    }
+    this.working = true;
+    this.adminOrderService.simulateLogistics(this.orderNumber, event)
+      .pipe(finalize(() => this.working = false))
+      .subscribe({
+        next: () => {
+          this.snackBar.open(`已送出${label}通知`, '關閉', { duration: 3000 });
+          this.load();
+        },
+        error: (err: HttpErrorResponse) => {
+          this.snackBar.open(err.error?.message || '模擬失敗。', '關閉', { duration: 6000 });
+          this.load();
+        }
+      });
   }
 
   can(action: OrderAction): boolean {

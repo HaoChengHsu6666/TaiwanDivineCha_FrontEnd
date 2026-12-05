@@ -83,3 +83,11 @@ mat-spinner { margin: 40px auto; }
     min-height: 44px;
   }
 }
+
+.simulate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}

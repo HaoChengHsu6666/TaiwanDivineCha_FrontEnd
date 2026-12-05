@@ -191,3 +191,21 @@ mat-form-field {
     }
   }
 }
+
+.payment-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+
+  label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    cursor: pointer;
+  }
+}
+
+.mock-note {
+  color: #8a6d00;
+}
