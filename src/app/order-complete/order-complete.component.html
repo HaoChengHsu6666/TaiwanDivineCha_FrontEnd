@@ -20,7 +20,10 @@
             <button mat-raised-button color="primary" type="button" (click)="pay()" [disabled]="paying">
               {{ paying ? '前往付款中…' : '前往付款' }}
             </button>
-            <button mat-button type="button" (click)="load()">已付款？重新整理狀態</button>
+            <button mat-stroked-button type="button" class="refresh-status" (click)="refreshStatus()"
+                    [disabled]="refreshing || paying">
+              {{ refreshing ? '重新整理中…' : '已付款？重新整理狀態' }}
+            </button>
           </div>
         </ng-container>
         <ng-template #cardDone>
