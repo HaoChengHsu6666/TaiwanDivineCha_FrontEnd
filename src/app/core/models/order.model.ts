@@ -19,7 +19,7 @@ export const DELIVERY_METHOD_LABELS: Record<DeliveryMethod, string> = {
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   ATM_TRANSFER: 'ATM 轉帳',
   PAY_AT_PICKUP: '超商取貨付款',
-  CREDIT_CARD: '信用卡 (綠界)',
+  CREDIT_CARD: '信用卡線上刷卡 (綠界)',
 };
 
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {

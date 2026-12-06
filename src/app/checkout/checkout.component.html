@@ -103,7 +103,7 @@
           <p class="payment-method" *ngIf="!isHomeDelivery || !creditCardEnabled">{{ paymentLabel }}</p>
           <div class="payment-choice" role="radiogroup" aria-label="付款方式" *ngIf="isHomeDelivery && creditCardEnabled">
             <label><input type="radio" formControlName="homePayment" value="ATM_TRANSFER"> ATM 轉帳</label>
-            <label><input type="radio" formControlName="homePayment" value="CREDIT_CARD"> 信用卡 (綠界)</label>
+            <label><input type="radio" formControlName="homePayment" value="CREDIT_CARD"> 信用卡線上刷卡 (綠界)</label>
           </div>
         </div>
 
