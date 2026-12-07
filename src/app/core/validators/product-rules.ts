@@ -31,6 +31,25 @@ export const VARIANT_LIMITS = {
   perProductMax: 20,
 } as const;
 
+/**
+ * 茶品屬性與沖泡建議 (後端 dto/TeaProfileDto、dto/BrewGuideDto)，兩邊需一致。
+ * 有填就要整組填寫；熱泡與冷泡可以各自省略。
+ */
+export const TEA_PROFILE_LIMITS = {
+  flavorTagsMin: 1,
+  flavorTagsMax: 5,
+} as const;
+
+export const BREW_LIMITS = {
+  hotTempMin: 60, hotTempMax: 100,
+  hotGramsMin: 1, hotGramsMax: 30,
+  hotWaterMin: 50, hotWaterMax: 1000,
+  infusionMin: 5, infusionMax: 600,
+  coldGramsMin: 1, coldGramsMax: 50,
+  coldWaterMin: 100, coldWaterMax: 3000,
+  coldHoursMin: 1, coldHoursMax: 24,
+} as const;
+
 /** 新增規格時預設的低庫存門檻 (後端 ProductVariant 預設值)。 */
 export const DEFAULT_LOW_STOCK_THRESHOLD = 5;
 

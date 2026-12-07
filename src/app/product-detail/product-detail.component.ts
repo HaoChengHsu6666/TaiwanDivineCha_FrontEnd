@@ -5,13 +5,24 @@ import { LOW_STOCK_THRESHOLD, Product, ProductVariant, categoryLabel, defaultVar
 import { Observable, EMPTY, of } from 'rxjs';
 import { catchError, switchMap, tap } from 'rxjs/operators';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Location } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
+import { AssetUrlPipe } from '../shared/asset-url.pipe';
+import { BrewAssistantComponent } from './brew-assistant/brew-assistant.component';
 import { CartService } from '../core/services/cart.service';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { resolveAssetUrl } from '../core/utils/asset-url';
 
+/** 商品細節頁 /product/:id (standalone、惰性載入)。沖泡助手以 @defer 在捲動到時才載入。 */
 @Component({
   selector: 'app-product-detail',
+  standalone: true,
+  imports: [CommonModule, RouterLink, MatButtonModule, MatIconModule, MatFormFieldModule, MatSelectModule,
+            AssetUrlPipe, BrewAssistantComponent],
   templateUrl: './product-detail.component.html',
   styleUrls: ['./product-detail.component.scss']
 })

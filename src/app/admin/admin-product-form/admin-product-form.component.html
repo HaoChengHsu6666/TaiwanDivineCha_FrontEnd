@@ -98,6 +98,7 @@
         </div>
 
         <app-admin-variant-panel *ngIf="isNew" [createForms]="variants"></app-admin-variant-panel>
+        <app-admin-tea-profile-panel *ngIf="isNew" [createForm]="teaProfile"></app-admin-tea-profile-panel>
 
         <div class="actions">
           <button mat-raised-button color="primary" type="submit" [disabled]="saving">
@@ -115,5 +116,6 @@
     </div>
 
     <app-admin-variant-panel *ngIf="product" [product]="product" (stale)="reload()"></app-admin-variant-panel>
+    <app-admin-tea-profile-panel *ngIf="product" [product]="product" (saved)="onTeaProfileSaved($event)"></app-admin-tea-profile-panel>
   </ng-container>
 </div>

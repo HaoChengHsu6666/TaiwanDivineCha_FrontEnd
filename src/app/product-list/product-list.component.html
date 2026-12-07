@@ -1,30 +1,62 @@
 <div class="product-list-container">
-  <h2>{{ title }}</h2>
+  <h2>{{ title() }}</h2>
 
-  <p *ngIf="loading">載入中…</p>
-  <p class="stock-note" *ngIf="errorMessage">{{ errorMessage }}</p>
-  <p *ngIf="!loading && !errorMessage && products.length === 0">目前沒有符合的茶品。</p>
+  @if (recommendedCount() > 0) {
+    <div class="recommend-banner" role="status">
+      <span>依找茶測驗為你推薦 <strong>{{ recommendedCount() }}</strong> 款茶，已排在最前面。</span>
+      <a routerLink="/tea-finder">重新測驗</a>
+      <button type="button" (click)="clearRecommended()">取消推薦排序</button>
+    </div>
+  }
+
+  <!-- 風味輪：standalone 元件以 @defer 載入，不進初始 bundle -->
+  @defer (on viewport; prefetch on idle) {
+    <app-flavor-wheel [selected]="flavors()" [counts]="flavorCounts()" [matching]="visible().length"
+                      (toggle)="toggleFlavor($event)" (cleared)="clearFlavors()">
+      <a class="finder-link" routerLink="/tea-finder">不知道選哪款？試試找茶小測驗 →</a>
+    </app-flavor-wheel>
+  } @placeholder {
+    <div class="wheel-placeholder" aria-hidden="true"></div>
+  }
+
+  @if (loading()) {
+    <p>載入中…</p>
+  }
+  @if (errorMessage()) {
+    <p class="stock-note">{{ errorMessage() }}</p>
+  }
+  @if (!loading() && !errorMessage() && visible().length === 0) {
+    <p>目前沒有符合的茶品。</p>
+  }
 
   <div class="product-grid">
-    <div *ngFor="let product of products" class="product-card">
-      <a [routerLink]="['/product', product.id]" class="product-link">
-        <div class="product-image-container">
-          <img [src]="product.imageUrl | assetUrl" alt="{{ product.name }}">
+    @for (product of visible(); track product.id) {
+      <div class="product-card" [class.recommended]="isRecommended(product)">
+        <a [routerLink]="['/product', product.id]" class="product-link">
+          <div class="product-image-container">
+            @if (isRecommended(product)) {
+              <span class="recommend-badge">為你推薦</span>
+            }
+            <img [src]="product.imageUrl | assetUrl" [alt]="product.name">
+          </div>
+          <div class="product-content">
+            <h3>{{ product.name }}</h3>
+            <p class="category-tag">{{ categoryLabel(product.category) }}</p>
+            <p class="price">{{ priceText(product) }}</p>
+            @if (product.totalStock <= 0) {
+              <p class="stock-note sold-out">已售完</p>
+            } @else if (product.totalStock <= lowStock) {
+              <p class="stock-note">僅剩 {{ product.totalStock }} 件</p>
+            }
+          </div>
+        </a>
+        <div class="product-actions">
+          <button class="action-button" [routerLink]="['/product', product.id]">查看詳情</button>
+          <button class="action-button" (click)="openOptionsDialog(product)" [disabled]="product.totalStock <= 0">
+            {{ product.totalStock > 0 ? '選購此產品' : '已售完' }}
+          </button>
         </div>
-        <div class="product-content">
-          <h3>{{ product.name }}</h3>
-          <p class="category-tag">{{ categoryLabel(product.category) }}</p>
-          <p class="price">{{ priceText(product) }}</p>
-          <p class="stock-note sold-out" *ngIf="product.totalStock <= 0">已售完</p>
-          <p class="stock-note" *ngIf="product.totalStock > 0 && product.totalStock <= lowStock">僅剩 {{ product.totalStock }} 件</p>
-        </div>
-      </a>
-      <div class="product-actions">
-        <button class="action-button" [routerLink]="['/product', product.id]">查看詳情</button>
-        <button class="action-button" (click)="openOptionsDialog(product)" [disabled]="product.totalStock <= 0">
-          {{ product.totalStock > 0 ? '選購此產品' : '已售完' }}
-        </button>
       </div>
-    </div>
+    }
   </div>
 </div>

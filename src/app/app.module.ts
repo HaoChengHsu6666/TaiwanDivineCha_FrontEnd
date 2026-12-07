@@ -19,10 +19,6 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatDialogModule } from '@angular/material/dialog';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatFormFieldModule } from '@angular/material/form-field'; // 新增
-import { MatInputModule } from '@angular/material/input'; // 新增
-import { MatSelectModule } from '@angular/material/select';
 
 
 // 元件
@@ -32,13 +28,9 @@ import { HomeComponent } from './home/home.component';
 // import { ContactComponent } from './contact/contact.component';
 // import { AboutComponent } from './about/about.component';
 import { ProductService } from './core/services/product.service'; // 導入 ProductService
-import { ProductDetailComponent } from './product-detail/product-detail.component';
-import { ProductListComponent } from './product-list/product-list.component';
 import { FormsModule } from '@angular/forms';
-import { ProductOptionsComponent } from './product-options/product-options.component';
 import { BrandStoryComponent } from './brand-story/brand-story.component';
 import { FAQComponent } from './faq/faq.component';
-import { ReactiveFormsModule } from '@angular/forms';
 
 
 @NgModule({
@@ -48,9 +40,6 @@ import { ReactiveFormsModule } from '@angular/forms';
     HomeComponent,
     // ContactComponent,
     // AboutComponent,
-    ProductDetailComponent,
-    ProductListComponent,
-    ProductOptionsComponent,
     BrandStoryComponent,
     FAQComponent,
   ],
@@ -70,13 +59,8 @@ import { ReactiveFormsModule } from '@angular/forms';
     MatMenuModule,
     MatDialogModule, // **重要：為了使用 MatDialog 服務**
     MatSnackBarModule,
-    MatProgressSpinnerModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
     // AuthModule, // ** 配合惰性載入(Lazy Loading) 故不使用 AuthModule** 
     ShoppingCartModule,
-    ReactiveFormsModule,
     // MatCard / MatTabs 只在惰性載入的 AuthModule 使用 (由 AuthModule 自行匯入)；
     // MatList 只在門市選擇視窗 (standalone、動態載入) 使用 → 都不放在這裡，以免進入初始 bundle
   ],

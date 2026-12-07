@@ -185,3 +185,34 @@ h2 {
     min-height: 44px;
   }
 }
+
+/* 找茶測驗推薦與風味輪 (風味輪本身的樣式在 shared/flavor-wheel) */
+.recommend-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: #fff4dc;
+
+  button { border: none; background: none; color: #6d4c41; text-decoration: underline; cursor: pointer; font: inherit; }
+}
+
+.wheel-placeholder { height: 272px; margin: 8px 0 24px; }
+.finder-link { color: #2e7d32; font-weight: 600; }
+.product-card.recommended { outline: 2px solid #e0a526; }
+.product-image-container { position: relative; }
+
+.recommend-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 1;
+  padding: 2px 10px;
+  border-radius: 12px;
+  background: #e0a526;
+  color: #fff;
+  font-size: 13px;
+}

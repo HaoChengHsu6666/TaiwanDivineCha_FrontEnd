@@ -1,3 +1,5 @@
+import type { BrewGuide, TeaProfile } from './tea-profile.model';
+
 /**
  * 商品型別，對應後端 dto/ProductDto (回應) 與 dto/admin/AdminProductRequest (後台新增 / 修改)。
  * 分類在 API 中是列舉名稱 (GREEN_TEA…)，畫面一律用 PRODUCT_CATEGORY_LABELS 顯示中文。
@@ -79,6 +81,10 @@ export interface Product {
   description: string;
   features: string[];
   origin?: string | null;
+  /** 焙火 / 發酵 / 咖啡因 / 風味標籤 (core/models/tea-profile.model.ts)；沒有茶品資料時為 null。 */
+  teaProfile?: TeaProfile | null;
+  /** 熱泡 / 冷泡建議；都沒有時為 null。 */
+  brewGuide?: BrewGuide | null;
   /** 上架規格中最低的售價 (沒有上架規格時為 null)。 */
   minPrice: number | null;
   /** 上架規格的庫存合計。 */
@@ -131,6 +137,15 @@ export interface AdminProductRequest {
   origin?: string | null;
   active?: boolean;
   variants?: AdminVariantRequest[];
+  /** 只在新增時使用；之後以 PUT /api/admin/products/{id}/tea-profile 修改。 */
+  teaProfile?: TeaProfile | null;
+  brewGuide?: BrewGuide | null;
+}
+
+/** 後台修改茶品屬性與沖泡建議 (整組取代，null = 清除)。 */
+export interface TeaProfileRequest {
+  teaProfile: TeaProfile | null;
+  brewGuide: BrewGuide | null;
 }
 
 /** 庫存異動紀錄 (後端 dto/admin/InventoryMovementDto)。 */

@@ -1,0 +1,110 @@
+<div class="tea-finder">
+  <header>
+    <h1>找茶小測驗</h1>
+    <p>回答 4 個小問題，依茶葉的發酵、焙火、香氣與咖啡因，找出最適合你的台灣茶。</p>
+    <div class="progress" role="progressbar" aria-label="測驗進度" aria-valuemin="0" aria-valuemax="100"
+         [attr.aria-valuenow]="progress()">
+      <span [style.width.%]="progress()"></span>
+    </div>
+  </header>
+
+  @switch (step()) {
+    @case (0) {
+      <fieldset>
+        <legend>1 / {{ steps }}　通常什麼時候喝茶？</legend>
+        <div class="choices">
+          @for (c of timeChoices; track c.value) {
+            <button type="button" [class.selected]="time() === c.value" [attr.aria-pressed]="time() === c.value"
+                    (click)="time.set(c.value)">
+              <strong>{{ c.label }}</strong><span>{{ c.hint }}</span>
+            </button>
+          }
+        </div>
+      </fieldset>
+    }
+    @case (1) {
+      <fieldset>
+        <legend>2 / {{ steps }}　喜歡什麼樣的口感？</legend>
+        <div class="choices">
+          @for (c of bodyChoices; track c.value) {
+            <button type="button" [class.selected]="body() === c.value" [attr.aria-pressed]="body() === c.value"
+                    (click)="body.set(c.value)">
+              <strong>{{ c.label }}</strong><span>{{ c.hint }}</span>
+            </button>
+          }
+        </div>
+      </fieldset>
+    }
+    @case (2) {
+      <fieldset>
+        <legend>3 / {{ steps }}　喜歡哪些香氣？（最多 {{ maxAromas }} 項，可略過）</legend>
+        <div class="choices aromas">
+          @for (f of flavorTags; track f.tag) {
+            <button type="button" [class.selected]="aromas().includes(f.tag)" [attr.aria-pressed]="aromas().includes(f.tag)"
+                    [disabled]="!aromas().includes(f.tag) && aromas().length >= maxAromas"
+                    [style.--accent]="f.color" (click)="toggleAroma(f.tag)">
+              <strong>{{ f.label }}</strong>
+            </button>
+          }
+        </div>
+      </fieldset>
+    }
+    @case (3) {
+      <fieldset>
+        <legend>4 / {{ steps }}　習慣怎麼泡？</legend>
+        <div class="choices">
+          @for (c of brewChoices; track c.value) {
+            <button type="button" [class.selected]="brew() === c.value" [attr.aria-pressed]="brew() === c.value"
+                    (click)="brew.set(c.value)">
+              <strong>{{ c.label }}</strong><span>{{ c.hint }}</span>
+            </button>
+          }
+        </div>
+      </fieldset>
+    }
+    @default {
+      <section class="results" aria-labelledby="results-title">
+        <h2 id="results-title">為你推薦</h2>
+        @if (loading()) {
+          <p>載入茶品中…</p>
+        } @else if (loadError()) {
+          <p class="error">無法載入茶品，請稍後再試。</p>
+        } @else if (matches().length === 0) {
+          <p>目前沒有可推薦的茶品。</p>
+        } @else {
+          <ol class="matches">
+            @for (m of matches(); track m.product.id; let i = $index) {
+              <li>
+                <a [routerLink]="['/product', m.product.id]">
+                  <img [src]="m.product.imageUrl | assetUrl" [alt]="m.product.name">
+                  <div class="body">
+                    <span class="rank">{{ i === 0 ? '最佳推薦' : '第 ' + (i + 1) + ' 名' }}</span>
+                    <h3>{{ m.product.name }}</h3>
+                    <p class="score"><strong>{{ m.score }}%</strong> 契合　{{ priceText(m.product) }}</p>
+                    <ul>
+                      @for (reason of m.reasons; track reason) { <li>{{ reason }}</li> }
+                    </ul>
+                  </div>
+                </a>
+              </li>
+            }
+          </ol>
+          <div class="result-actions">
+            <a class="primary" routerLink="/products" [queryParams]="catalogLink()">在商品列表查看推薦</a>
+            <button type="button" (click)="copyLink()">{{ copied() ? '已複製連結' : '複製結果連結' }}</button>
+            <button type="button" (click)="restart()">重新測驗</button>
+          </div>
+        }
+      </section>
+    }
+  }
+
+  @if (step() < steps) {
+    <div class="nav">
+      <button type="button" (click)="back()" [disabled]="step() === 0">上一題</button>
+      <button type="button" class="primary" (click)="next()" [disabled]="!canNext()">
+        {{ step() === steps - 1 ? '看結果' : step() === 2 && aromas().length === 0 ? '略過' : '下一題' }}
+      </button>
+    </div>
+  }
+</div>

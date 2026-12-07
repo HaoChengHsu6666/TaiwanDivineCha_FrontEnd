@@ -1,0 +1,107 @@
+<section class="brew-assistant" aria-labelledby="brew-title">
+  <h2 id="brew-title">風味與沖泡</h2>
+
+  @if (profile(); as p) {
+    <dl class="profile">
+      <div><dt>焙火</dt><dd>{{ roastLabels[p.roastLevel] }}</dd></div>
+      <div><dt>發酵</dt><dd>{{ oxidationLabels[p.oxidationLevel] }}</dd></div>
+      <div><dt>咖啡因</dt><dd>{{ caffeineLabels[p.caffeineLevel] }}<small>（參考值）</small></dd></div>
+    </dl>
+    @if (flavors().length > 0) {
+      <ul class="flavors" aria-label="風味">
+        @for (f of flavors(); track f.tag) {
+          <li [style.border-color]="f.color" [style.color]="f.color">{{ f.label }}</li>
+        }
+      </ul>
+    }
+  }
+
+  <div class="modes" role="group" aria-label="沖泡方式">
+    @if (hot()) {
+      <button type="button" [class.active]="mode() === 'hot'" [attr.aria-pressed]="mode() === 'hot'"
+              (click)="setMode('hot')">熱泡</button>
+    }
+    @if (cold()) {
+      <button type="button" [class.active]="mode() === 'cold'" [attr.aria-pressed]="mode() === 'cold'"
+              (click)="setMode('cold')">冷泡</button>
+    }
+  </div>
+
+  <div class="layout">
+    <div class="guide">
+      @if (mode() === 'hot' && hot(); as h) {
+        <p class="spec"><span class="big">{{ h.waterTempC }}°C</span> 熱水，茶葉 {{ h.teaGrams }} 公克 : 水 {{ h.waterMl }} 毫升</p>
+      }
+      @if (mode() === 'cold' && cold(); as c) {
+        <p class="spec">冷開水，茶葉 {{ c.teaGrams }} 公克 : 水 {{ c.waterMl }} 毫升，冷藏 <span class="big">{{ c.steepHours }} 小時</span></p>
+      }
+
+      <label class="ratio">
+        我要泡
+        <input type="number" inputmode="numeric" min="50" max="5000" step="10" [value]="waterMl()"
+               (input)="onWaterInput($any($event.target).value)" aria-describedby="brew-grams">
+        毫升
+      </label>
+      <p id="brew-grams" class="grams">需要茶葉約 <strong>{{ teaGrams() }}</strong> 公克</p>
+
+      @if (mode() === 'hot' && hot(); as h) {
+        <div class="steps" role="group" aria-label="選擇第幾泡">
+          @for (seconds of h.infusionSeconds; track $index) {
+            <button type="button" [class.active]="step() === $index" [attr.aria-pressed]="step() === $index"
+                    (click)="selectStep($index)">
+              第 {{ $index + 1 }} 泡<span>{{ formatSeconds(seconds) }}</span>
+            </button>
+          }
+        </div>
+        <p class="hint">第 4 泡起每泡多浸 10–15 秒；第 1 泡前可先溫壺、溫潤泡。</p>
+      } @else {
+        <p class="hint">冷泡咖啡因較低、口感較甜。時間到請取出茶葉，冷藏 2 天內喝完。</p>
+      }
+    </div>
+
+    <div class="timer" role="timer" [attr.aria-label]="'剩餘時間 ' + display()">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <circle class="track" cx="60" cy="60" r="54" />
+        <circle class="bar" cx="60" cy="60" r="54" [class.done]="status() === 'done'"
+                [attr.stroke-dasharray]="ringCircumference" [attr.stroke-dashoffset]="ringOffset()" />
+      </svg>
+      <div class="readout">
+        <span class="time">{{ display() }}</span>
+        <span class="label">
+          @switch (status()) {
+            @case ('running') { 計時中 }
+            @case ('paused') { 已暫停 }
+            @case ('done') { 時間到！ }
+            @default { {{ mode() === 'hot' ? '第 ' + (step() + 1) + ' 泡' : '冷泡' }} }
+          }
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    @if (status() === 'running') {
+      <button type="button" class="primary" (click)="pause()">暫停</button>
+    } @else if (status() === 'done' && hasNextStep()) {
+      <button type="button" class="primary" (click)="nextStep()">下一泡（第 {{ step() + 2 }} 泡）</button>
+    } @else {
+      <button type="button" class="primary" (click)="start()">
+        {{ status() === 'paused' ? '繼續' : status() === 'done' ? '再泡一次' : '開始計時' }}
+      </button>
+    }
+    <button type="button" (click)="reset()" [disabled]="status() === 'idle'">重設</button>
+  </div>
+
+  <p class="status-line">
+    @if (mode() === 'cold') {
+      @if (readyAt(); as at) { 預計 {{ formatClock(at) }} 完成。 }
+      @else { 現在開始約 {{ formatClock(readyFromNow()) }} 完成。 }
+      計時只在此頁面開著時有效，可記下完成時間。
+    } @else if (wakeLockActive()) {
+      計時中螢幕會保持開啟。
+    } @else if (!wakeLockSupported) {
+      此瀏覽器無法保持螢幕開啟，計時時請留意螢幕不要休眠。
+    }
+  </p>
+  <p class="visually-hidden" aria-live="polite">{{ announcement() }}</p>
+</section>

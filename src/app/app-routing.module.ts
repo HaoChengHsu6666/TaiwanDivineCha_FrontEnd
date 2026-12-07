@@ -1,8 +1,6 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 import { HomeComponent } from './home/home.component'; // 導入 HomeComponent
-import { ProductListComponent } from './product-list/product-list.component'; // 導入 ProductListComponent
-import { ProductDetailComponent } from './product-detail/product-detail.component'; // 導入 ProductDetailComponent
 import { ShoppingCartComponent } from './shopping-cart/shopping-cart.component'; // 導入 ShoppingCartComponent
 import { BrandStoryComponent } from './brand-story/brand-story.component';
 import { FAQComponent } from './faq/faq.component';
@@ -17,9 +15,23 @@ const routes: Routes = [
       // component: LayoutComponent, // 已使用app.module 宣告 LayoutComponent 作為頂層佈局，故此處不使用
       children: [
         { path: '', component: HomeComponent },
-        { path: 'products', component: ProductListComponent }, // 所有商品列表 (來品神茶主頁)
-        { path: 'products/category/:category', component: ProductListComponent }, // 按分類篩選 (如果需要更精確路由)
-        { path: 'product/:id', component: ProductDetailComponent }, // 商品細節頁
+        // 商品列表 / 細節與找茶測驗：standalone + 惰性載入 (風味輪、沖泡助手再以 @defer 延後載入)
+        { // 所有商品列表 (?category= ?q= ?flavors= ?recommended=)
+          path: 'products',
+          loadComponent: () => import('./product-list/product-list.component').then(m => m.ProductListComponent)
+        },
+        { // 按分類篩選 (舊網址)
+          path: 'products/category/:category',
+          loadComponent: () => import('./product-list/product-list.component').then(m => m.ProductListComponent)
+        },
+        { // 商品細節頁
+          path: 'product/:id',
+          loadComponent: () => import('./product-detail/product-detail.component').then(m => m.ProductDetailComponent)
+        },
+        { // 找茶小測驗 (?time= &body= &aroma= &brew= 可分享結果)
+          path: 'tea-finder',
+          loadComponent: () => import('./tea-finder/tea-finder.component').then(m => m.TeaFinderComponent)
+        },
         { path: 'cart', component: ShoppingCartComponent }, // 購物車頁面
         { path: 'brand-story', component: BrandStoryComponent }, // 品牌故事頁面
         { path: 'faq', component: FAQComponent }, // 常見問題頁面

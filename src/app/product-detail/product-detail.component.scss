@@ -208,3 +208,6 @@
     min-height: 48px;
   }
 }
+
+// 沖泡助手 (@defer) 載入前的佔位，與元件同樣獨佔一整列
+.brew-placeholder { flex: 1 1 100%; min-height: 360px; }

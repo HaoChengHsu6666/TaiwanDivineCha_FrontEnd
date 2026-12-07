@@ -1,0 +1,49 @@
+<section class="flavor-filter" aria-labelledby="flavor-filter-title">
+  <svg class="wheel" viewBox="-104 -104 208 208" role="group" aria-labelledby="flavor-filter-title">
+    @for (s of segments(); track s.tag) {
+      <g class="segment" role="button" tabindex="0"
+         [class.selected]="s.selected" [class.empty]="s.count === 0"
+         [attr.aria-pressed]="s.selected" [attr.aria-disabled]="s.count === 0 && !s.selected"
+         [attr.aria-label]="s.label + '，' + s.count + ' 款茶品'"
+         (click)="onToggle(s)" (keydown.enter)="onToggle(s, $event)" (keydown.space)="onToggle(s, $event)">
+        <title>{{ s.label }}（{{ s.count }} 款）</title>
+        <path [attr.d]="s.path" [attr.fill]="s.color" />
+        <text class="label" [attr.x]="s.labelX" [attr.y]="s.labelY">{{ s.label }}</text>
+        <text class="count" [attr.x]="s.countX" [attr.y]="s.countY">{{ s.count }}</text>
+      </g>
+    }
+    @if (selected().length > 0) {
+      <g class="center clear" role="button" tabindex="0" aria-label="清除風味篩選"
+         (click)="cleared.emit()" (keydown.enter)="cleared.emit()" (keydown.space)="$event.preventDefault(); cleared.emit()">
+        <circle r="36" />
+        <text y="-4">清除</text>
+        <text class="sub" y="12">{{ selected().length }} 項</text>
+      </g>
+    } @else {
+      <g class="center" aria-hidden="true">
+        <circle r="36" />
+        <text y="-4">風味</text>
+        <text class="sub" y="12">點選篩選</text>
+      </g>
+    }
+  </svg>
+
+  <div class="info">
+    <h3 id="flavor-filter-title">依風味找茶</h3>
+    @if (selected().length === 0) {
+      <p>點選風味輪上喜歡的香氣（可多選），列出帶有這些風味的茶品。</p>
+    } @else {
+      <p>符合任一風味的茶品共 <strong>{{ matching() }}</strong> 款，風味越多項相符越前面。</p>
+      <ul class="chips">
+        @for (tag of selected(); track tag) {
+          <li>
+            <button type="button" (click)="toggle.emit(tag)" [attr.aria-label]="'移除 ' + labels[tag]">
+              {{ labels[tag] }} <span aria-hidden="true">×</span>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+    <ng-content />
+  </div>
+</section>

@@ -1,0 +1,91 @@
+<section class="panel" [formGroup]="form">
+  <h3>風味與沖泡</h3>
+  <p class="hint">前台的風味輪篩選、找茶小測驗與商品頁的沖泡助手都使用這些資料。</p>
+
+  <label class="check"><input type="checkbox" formControlName="enabled"> 這是茶品（填寫風味與沖泡資料；禮盒等可不填）</label>
+
+  <ng-container *ngIf="form.controls.enabled.value">
+    <div class="row">
+      <mat-form-field appearance="outline">
+        <mat-label>焙火程度</mat-label>
+        <mat-select formControlName="roastLevel">
+          <mat-option *ngFor="let r of roastLevels" [value]="r">{{ roastLabels[r] }}</mat-option>
+        </mat-select>
+        <mat-error>請選擇焙火程度</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>發酵程度</mat-label>
+        <mat-select formControlName="oxidationLevel">
+          <mat-option *ngFor="let o of oxidationLevels" [value]="o">{{ oxidationLabels[o] }}</mat-option>
+        </mat-select>
+        <mat-error>請選擇發酵程度</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>咖啡因</mat-label>
+        <mat-select formControlName="caffeineLevel">
+          <mat-option *ngFor="let c of caffeineLevels" [value]="c">{{ caffeineLabels[c] }}</mat-option>
+        </mat-select>
+        <mat-error>請選擇咖啡因含量</mat-error>
+      </mat-form-field>
+    </div>
+
+    <p class="label">風味標籤（1–{{ maxFlavors }} 個）</p>
+    <div class="flavors" role="group" aria-label="風味標籤">
+      <button *ngFor="let f of flavorTags" type="button" [class.on]="hasFlavor(f.tag)" [attr.aria-pressed]="hasFlavor(f.tag)"
+              [style.border-color]="f.color" [style.background]="hasFlavor(f.tag) ? f.color : null"
+              [disabled]="!hasFlavor(f.tag) && form.controls.flavorTags.value.length >= maxFlavors"
+              (click)="toggleFlavor(f.tag)">{{ f.label }}</button>
+    </div>
+    <p class="error" *ngIf="form.controls.flavorTags.touched && form.controls.flavorTags.invalid">
+      風味標籤請選 1–{{ maxFlavors }} 個。</p>
+
+    <label class="check"><input type="checkbox" formControlName="hotEnabled"> 熱泡建議</label>
+    <div class="row" formGroupName="hot" *ngIf="form.controls.hotEnabled.value">
+      <mat-form-field appearance="outline">
+        <mat-label>水溫 °C</mat-label>
+        <input matInput type="number" formControlName="waterTempC" [min]="limits.hotTempMin" [max]="limits.hotTempMax">
+        <mat-error>{{ limits.hotTempMin }}–{{ limits.hotTempMax }}°C</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>茶葉 (公克)</mat-label>
+        <input matInput type="number" formControlName="teaGrams" [min]="limits.hotGramsMin" [max]="limits.hotGramsMax">
+        <mat-error>{{ limits.hotGramsMin }}–{{ limits.hotGramsMax }} 公克</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>水量 (毫升)</mat-label>
+        <input matInput type="number" formControlName="waterMl" [min]="limits.hotWaterMin" [max]="limits.hotWaterMax">
+        <mat-error>{{ limits.hotWaterMin }}–{{ limits.hotWaterMax }} 毫升</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline" *ngFor="let s of ['steep1', 'steep2', 'steep3']; let i = index">
+        <mat-label>第 {{ i + 1 }} 泡 (秒)</mat-label>
+        <input matInput type="number" [formControlName]="s" [min]="limits.infusionMin" [max]="limits.infusionMax">
+        <mat-error>{{ limits.infusionMin }}–{{ limits.infusionMax }} 秒</mat-error>
+      </mat-form-field>
+    </div>
+
+    <label class="check"><input type="checkbox" formControlName="coldEnabled"> 冷泡建議</label>
+    <div class="row" formGroupName="cold" *ngIf="form.controls.coldEnabled.value">
+      <mat-form-field appearance="outline">
+        <mat-label>茶葉 (公克)</mat-label>
+        <input matInput type="number" formControlName="teaGrams" [min]="limits.coldGramsMin" [max]="limits.coldGramsMax">
+        <mat-error>{{ limits.coldGramsMin }}–{{ limits.coldGramsMax }} 公克</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>水量 (毫升)</mat-label>
+        <input matInput type="number" formControlName="waterMl" [min]="limits.coldWaterMin" [max]="limits.coldWaterMax">
+        <mat-error>{{ limits.coldWaterMin }}–{{ limits.coldWaterMax }} 毫升</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>冷藏時間 (小時)</mat-label>
+        <input matInput type="number" formControlName="steepHours" [min]="limits.coldHoursMin" [max]="limits.coldHoursMax">
+        <mat-error>{{ limits.coldHoursMin }}–{{ limits.coldHoursMax }} 小時</mat-error>
+      </mat-form-field>
+    </div>
+  </ng-container>
+
+  <div class="actions" *ngIf="product && !createForm">
+    <button mat-raised-button color="primary" type="button" (click)="save()" [disabled]="saving || form.pristine">
+      {{ saving ? '儲存中…' : '儲存茶品資料' }}
+    </button>
+  </div>
+</section>

@@ -1,0 +1,117 @@
+@use 'breakpoints' as bp;
+
+:host {
+  display: block;
+  flex: 1 1 100%; // 細節頁的 flex 容器中獨佔一整列
+}
+
+.brew-assistant {
+  padding: 24px;
+  border-radius: 12px;
+  background: #f7f3ea;
+
+  h2 { margin: 0 0 12px; }
+}
+
+.profile {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 0 0 12px;
+
+  div { display: flex; gap: 6px; }
+  dt { color: #6d6046; }
+  dd { margin: 0; font-weight: 600; }
+  small { font-weight: 400; color: #8a7d65; }
+}
+
+.flavors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+
+  li { padding: 2px 12px; border: 1.5px solid; border-radius: 14px; background: #fff; font-weight: 600; }
+}
+
+button {
+  min-height: 44px;
+  padding: 6px 16px;
+  border: 1px solid #8d6e63;
+  border-radius: 8px;
+  background: #fff;
+  color: #4e342e;
+  cursor: pointer;
+  font: inherit;
+
+  &.active, &.primary { border-color: #2e7d32; background: #2e7d32; color: #fff; }
+  &:disabled { opacity: 0.5; cursor: default; }
+}
+
+.modes, .steps, .controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.modes { margin-bottom: 16px; }
+
+.layout {
+  display: flex;
+  gap: 32px;
+  align-items: center;
+
+  @include bp.mobile { flex-direction: column-reverse; gap: 16px; }
+}
+
+.guide { flex: 1; }
+.spec { margin: 0 0 12px; }
+.big { font-size: 1.4em; font-weight: 700; color: #2e7d32; }
+
+.ratio {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  input { width: 96px; min-height: 40px; padding: 4px 8px; font-size: 16px; }
+}
+
+.grams { margin: 8px 0 12px; }
+
+.steps button span { display: block; font-size: 0.85em; }
+.hint { margin: 12px 0 0; color: #6d6046; font-size: 0.9em; }
+
+.timer {
+  position: relative;
+  flex: 0 0 auto;
+  width: 200px;
+  height: 200px;
+
+  svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  circle { fill: none; stroke-width: 8; }
+  .track { stroke: #e2d8c3; }
+  .bar { stroke: #2e7d32; stroke-linecap: round; transition: stroke-dashoffset 0.25s linear; }
+  .bar.done { stroke: #e0a526; }
+}
+
+.readout {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  .time { font-size: 2.2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .label { color: #6d6046; }
+}
+
+.controls { margin-top: 16px; }
+
+.status-line { min-height: 1.5em; margin: 12px 0 0; color: #6d6046; font-size: 0.9em; }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

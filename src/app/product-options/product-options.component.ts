@@ -1,5 +1,12 @@
 import { Component, Inject, computed, signal } from '@angular/core';
-import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { MatDialogModule, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { LOW_STOCK_THRESHOLD, Product, ProductVariant, defaultVariant } from '../core/models/product.model';
 import { MatSnackBar } from '@angular/material/snack-bar';
 
@@ -9,8 +16,12 @@ export interface ProductOptionsResult {
   quantity: number;
 }
 
+/** 商品列表的選購對話框 (standalone，隨惰性載入的商品列表一起載入)。 */
 @Component({
   selector: 'app-product-options',
+  standalone: true,
+  imports: [CommonModule, FormsModule, MatDialogModule, MatButtonModule, MatIconModule, MatFormFieldModule,
+            MatInputModule, MatSelectModule],
   templateUrl: './product-options.component.html',
   styleUrls: ['./product-options.component.scss']
 })

@@ -11,6 +11,7 @@ import {
 } from '../../core/models/product.model';
 import { IMAGE_UPLOAD, PRODUCT_ID_PATTERN, PRODUCT_LIMITS, VARIANT_LIMITS, linesToList } from '../../core/validators/product-rules';
 import { LOOSE_LEAF_PRESETS, VariantForm, buildVariantForm, toVariantRequest } from '../variant-form';
+import { buildTeaProfileForm, toTeaProfileRequest } from '../tea-profile-form';
 
 /** 多行清單欄位：最多 N 行、每行最多 M 字。 */
 function lineListValidator(maxLines: number, maxLength: number) {
@@ -67,6 +68,9 @@ export class AdminProductFormComponent implements OnInit {
   readonly variants = this.fb.array<VariantForm>(
     LOOSE_LEAF_PRESETS.map(p => buildVariantForm(this.fb, { type: 'LOOSE_LEAF', label: p.label, netWeightGrams: p.grams })),
     [Validators.required, Validators.maxLength(VARIANT_LIMITS.perProductMax)]);
+
+  /** 新增模式的茶品屬性與沖泡建議 (編輯模式由茶品面板自己儲存)。 */
+  readonly teaProfile = buildTeaProfileForm(this.fb);
 
   constructor(
     private fb: NonNullableFormBuilder,
@@ -188,9 +192,10 @@ export class AdminProductFormComponent implements OnInit {
     if (this.saving) {
       return;
     }
-    if (this.form.invalid || (this.isNew && this.variants.invalid)) {
+    if (this.form.invalid || (this.isNew && (this.variants.invalid || this.teaProfile.invalid))) {
       this.form.markAllAsTouched();
       this.variants.markAllAsTouched();
+      this.teaProfile.markAllAsTouched();
       this.snackBar.open('請檢查標示紅色的欄位。', '關閉', { duration: 4000 });
       return;
     }
@@ -210,6 +215,17 @@ export class AdminProductFormComponent implements OnInit {
       },
       error: (err: HttpErrorResponse) => this.showError(err, '儲存失敗，請稍後再試。')
     });
+  }
+
+  /**
+   * 茶品面板儲存成功：就地更新商品的茶品資料。不換掉 product 物件 (規格面板的 ngOnChanges 會重建規格列、
+   * 丟掉尚未儲存的規格修改)，也不覆蓋商品表單中尚未儲存的修改。
+   */
+  onTeaProfileSaved(saved: Product): void {
+    if (this.product) {
+      this.product.teaProfile = saved.teaProfile;
+      this.product.brewGuide = saved.brewGuide;
+    }
   }
 
   /** 規格面板回報資料已過期 (例如 409)：重新載入商品與規格。 */
@@ -264,6 +280,7 @@ export class AdminProductFormComponent implements OnInit {
     if (this.isNew) {
       request.id = v.id.trim();
       request.variants = this.variants.controls.map((row, i) => ({ ...toVariantRequest(row, true), sortOrder: i + 1 }));
+      Object.assign(request, toTeaProfileRequest(this.teaProfile));
     }
     return request;
   }

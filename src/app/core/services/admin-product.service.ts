@@ -3,7 +3,8 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
-  AdminProductRequest, AdminProductSearch, AdminVariantRequest, InventoryMovement, Product, ProductVariant
+  AdminProductRequest, AdminProductSearch, AdminVariantRequest, InventoryMovement, Product, ProductVariant,
+  TeaProfileRequest
 } from '../models/product.model';
 import { PageResponse } from '../models/order.model';
 
@@ -53,6 +54,11 @@ export class AdminProductService {
 
   setActive(id: string, active: boolean): Observable<Product> {
     return this.http.put<Product>(`${this.apiUrl}/${encodeURIComponent(id)}/active`, { active });
+  }
+
+  /** 茶品屬性與沖泡建議 (整組取代，null = 清除)；不動商品其他欄位。 */
+  updateTeaProfile(productId: string, request: TeaProfileRequest): Observable<Product> {
+    return this.http.put<Product>(`${this.apiUrl}/${encodeURIComponent(productId)}/tea-profile`, request);
   }
 
   // ---- 規格 (SKU) 與庫存：/api/admin/products/{id}/variants、/api/admin/variants/** ----

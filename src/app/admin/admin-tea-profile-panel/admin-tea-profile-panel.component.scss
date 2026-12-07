@@ -1,0 +1,54 @@
+@use 'breakpoints' as bp;
+
+.panel {
+  background: #fff;
+  padding: 16px;
+  margin-bottom: 16px;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+
+  h3 { margin-top: 0; }
+}
+
+.hint { color: #616161; font-size: 0.9em; }
+.label { margin: 4px 0 8px; }
+.error { color: #c62828; font-size: 0.85em; }
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+
+  input { width: 18px; height: 18px; }
+}
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0 12px;
+
+  @include bp.mobile { grid-template-columns: 1fr; }
+}
+
+.flavors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+
+  button {
+    min-height: 40px;
+    padding: 4px 14px;
+    border: 2px solid;
+    border-radius: 20px;
+    background: #fff;
+    cursor: pointer;
+    font: inherit;
+
+    &.on { color: #fff; }
+    &:disabled { opacity: 0.4; cursor: not-allowed; }
+  }
+}
+
+.actions { margin-top: 8px; }

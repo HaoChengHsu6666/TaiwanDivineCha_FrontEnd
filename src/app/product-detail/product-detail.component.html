@@ -78,5 +78,14 @@
         {{ product.totalStock <= 0 ? '已售完' : maxQuantity() > 0 ? '加入購物車' : '此規格已售完' }}
       </button>
     </div>
+
+    <!-- 風味與沖泡助手：standalone 元件以 @defer 在捲動到時才載入 (不進初始 bundle) -->
+    @if (product.brewGuide; as guide) {
+      @defer (on viewport; prefetch on idle) {
+        <app-brew-assistant [guide]="guide" [profile]="product.teaProfile" [productName]="product.name" />
+      } @placeholder {
+        <div class="brew-placeholder" aria-hidden="true"></div>
+      }
+    }
   </ng-container>
 </div>

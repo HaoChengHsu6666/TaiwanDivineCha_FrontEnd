@@ -1,0 +1,93 @@
+@use 'breakpoints' as bp;
+
+.flavor-filter {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin: 8px 0 24px;
+  padding: 16px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.85);
+
+  @include bp.mobile {
+    flex-direction: column;
+    gap: 12px;
+  }
+}
+
+.wheel {
+  flex: 0 0 auto;
+  width: 240px;
+  height: 240px;
+  user-select: none;
+}
+
+.segment {
+  cursor: pointer;
+  outline: none;
+
+  path {
+    fill-opacity: 0.3;
+    stroke: #fff;
+    stroke-width: 1;
+    transition: fill-opacity 0.15s;
+  }
+
+  &:hover path { fill-opacity: 0.55; }
+  &.selected path { fill-opacity: 1; }
+  &:focus-visible path { stroke: #1b5e20; stroke-width: 3; }
+  &.empty { cursor: not-allowed; opacity: 0.45; }
+}
+
+text {
+  text-anchor: middle;
+  dominant-baseline: middle;
+  pointer-events: none;
+  fill: #3e2f1c;
+  font-size: 10px;
+}
+
+.label { font-weight: 600; }
+.count { font-size: 8px; }
+.selected text { fill: #fff; }
+
+.center {
+  circle { fill: #f4efe4; }
+  text { font-size: 11px; font-weight: 600; }
+  .sub { font-size: 7.5px; font-weight: 400; }
+
+  &.clear {
+    cursor: pointer;
+    outline: none;
+
+    &:hover circle, &:focus-visible circle { fill: #e3d7bd; }
+  }
+}
+
+.info {
+  flex: 1;
+
+  h3 { margin: 0 0 8px; }
+  p { margin: 0 0 8px; }
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+
+  button {
+    min-height: 36px;
+    padding: 4px 12px;
+    border: 1px solid #8d6e63;
+    border-radius: 18px;
+    background: #fff;
+    cursor: pointer;
+    font: inherit;
+
+    &:hover { background: #f4efe4; }
+  }
+}
