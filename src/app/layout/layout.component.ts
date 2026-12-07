@@ -1,5 +1,6 @@
 // src/app/layout/layout.component.ts
-import { Component, HostListener, OnInit } from '@angular/core';
+import { CartStore } from '../core/services/cart.store';
+import { Component, HostListener, OnInit, inject } from '@angular/core';
 import { ProductService } from '../core/services/product.service';
 import { Product, matchesSearch } from '../core/models/product.model';
 import { Observable, of, Subject } from 'rxjs';
@@ -25,6 +26,9 @@ export class LayoutComponent implements OnInit {
   filteredProducts: Product[] = [];
 
   private searchInputSubject = new Subject<string>();
+
+  /** 頁首購物車徽章 (訪客：本機購物車；會員：伺服器購物車)。 */
+  readonly cartStore = inject(CartStore);
 
   constructor(
     private productService: ProductService,

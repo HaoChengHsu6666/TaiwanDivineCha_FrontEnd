@@ -1,0 +1,45 @@
+@if (store.pricing(); as p) {
+  <dl class="summary" [class.stale]="store.syncing()">
+    <div><dt>商品小計</dt><dd>NT$ {{ p.itemsSubtotal | number:'1.0-0' }}</dd></div>
+    @if (p.promotion) {
+      <div class="discount">
+        <dt>已享「{{ p.promotion.name }}」@if (p.promotion.description) {<small>{{ p.promotion.description }}</small>}</dt>
+        <dd>-NT$ {{ p.promotionDiscount | number:'1.0-0' }}</dd>
+      </div>
+    }
+    @if (p.coupon) {
+      <div class="discount">
+        <dt>優惠碼 {{ p.coupon.code }}@if (p.coupon.description) {<small>{{ p.coupon.description }}</small>}</dt>
+        <dd>-NT$ {{ p.couponDiscount | number:'1.0-0' }}
+          @if (couponEditable()) {
+            <button type="button" class="link" (click)="remove()" [attr.aria-label]="'移除優惠碼 ' + p.coupon.code">移除</button>
+          }
+        </dd>
+      </div>
+    }
+    <div><dt>運費</dt><dd>{{ p.shippingFee > 0 ? 'NT$ ' + (p.shippingFee | number:'1.0-0') : '免運' }}</dd></div>
+    <div class="total"><dt>應付金額</dt>
+      <dd>@if (store.syncing()) {<span class="calculating">計算中…</span>} @else {NT$ {{ p.finalTotal | number:'1.0-0' }}}</dd>
+    </div>
+  </dl>
+  @if (p.promotionHint) {
+    <p class="hint">{{ p.promotionHint }}</p>
+  }
+  @if (store.couponCode() && p.couponError) {
+    <!-- 已套用的優惠碼在購物車改變後不再符合 (例如低於門檻)：結帳會被擋下 -->
+    <p class="error" role="alert">優惠碼 {{ store.couponCode() }} 目前無法使用：{{ p.couponError }}
+      @if (couponEditable()) { <button type="button" class="link" (click)="remove()">移除優惠碼</button> }
+    </p>
+  }
+}
+
+@if (couponEditable() && !store.couponCode()) {
+  <form class="coupon" (submit)="$event.preventDefault(); apply()">
+    <label for="coupon-code" class="visually-hidden">優惠碼</label>
+    <input id="coupon-code" type="text" autocomplete="off" maxlength="32" placeholder="輸入優惠碼，例如 TEA100"
+           [value]="code()" (input)="onInput($any($event.target).value)"
+           [attr.aria-invalid]="!!error()" aria-describedby="coupon-error">
+    <button type="submit" [disabled]="!code().trim() || applying()">{{ applying() ? '確認中…' : '套用' }}</button>
+  </form>
+  <p id="coupon-error" class="error" aria-live="polite">{{ error() }}</p>
+}

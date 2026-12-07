@@ -205,3 +205,7 @@
   .search-input { font-size: 16px; }
   .search-result-info h4 { font-size: 15px; }
 }
+
+// 購物車徽章 (件數)
+.cart-button { position: relative; }
+.cart-badge { position: absolute; top: 2px; right: 0; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #c62828; color: #fff; font-size: 11px; line-height: 18px; text-align: center; }

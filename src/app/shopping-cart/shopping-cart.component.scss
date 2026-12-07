@@ -99,6 +99,8 @@ h2 {
   text-align: right;
   margin-top: 30px;
 
+  app-cart-summary { max-width: 420px; margin: 0 0 16px auto; text-align: left; } // 金額明細與優惠碼
+
   h3 {
     color: #333;
     margin-bottom: 20px;

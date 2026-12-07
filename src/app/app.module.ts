@@ -10,7 +10,6 @@ import { ProblemDetailInterceptor } from './core/interceptors/problem-detail.int
 import { AuthInterceptor } from './core/services/auth.interceptor'; // 導入我們的 Interceptor
 import { CommonModule } from '@angular/common'; // 導入 CommonModule
 import { RouterModule } from '@angular/router'; // 導入 RouterModule
-import { ShoppingCartModule } from './shopping-cart/shopping-cart.module'; // 導入 ShoppingCartModule
 
 // Angular Material 模組
 import { MatToolbarModule } from '@angular/material/toolbar';
@@ -60,7 +59,6 @@ import { FAQComponent } from './faq/faq.component';
     MatDialogModule, // **重要：為了使用 MatDialog 服務**
     MatSnackBarModule,
     // AuthModule, // ** 配合惰性載入(Lazy Loading) 故不使用 AuthModule** 
-    ShoppingCartModule,
     // MatCard / MatTabs 只在惰性載入的 AuthModule 使用 (由 AuthModule 自行匯入)；
     // MatList 只在門市選擇視窗 (standalone、動態載入) 使用 → 都不放在這裡，以免進入初始 bundle
   ],

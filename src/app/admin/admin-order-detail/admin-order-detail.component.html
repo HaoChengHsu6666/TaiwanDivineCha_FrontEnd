@@ -25,7 +25,11 @@
       <section class="panel">
         <h3>付款與物流</h3>
         <p>付款方式：{{ paymentLabels[d.order.paymentMethod] }}</p>
-        <p>總金額：<strong>NT$ {{ d.order.totalAmount | number:'1.0-0' }}</strong></p>
+        <p>總金額：<strong>NT$ {{ d.order.totalAmount | number:'1.0-0' }}</strong>
+          <ng-container *ngIf="(d.order.promotionDiscount || 0) + (d.order.couponDiscount || 0) > 0">
+            （商品小計 NT$ {{ d.order.subtotalAmount | number:'1.0-0' }}<ng-container *ngIf="d.order.promotionDiscount">，「{{ d.order.promotionName }}」-NT$ {{ d.order.promotionDiscount | number:'1.0-0' }}</ng-container><ng-container *ngIf="d.order.couponDiscount">，優惠碼 {{ d.order.couponCode }} -NT$ {{ d.order.couponDiscount | number:'1.0-0' }}</ng-container>）
+          </ng-container>
+        </p>
         <p *ngIf="d.order.atmAccountLast5">轉出帳號後五碼：<strong>{{ d.order.atmAccountLast5 }}</strong></p>
         <p *ngIf="d.order.paymentDeadline">付款期限：{{ d.order.paymentDeadline | date:'yyyy/MM/dd HH:mm' }}</p>
         <p *ngIf="d.order.paidAt">付款時間：{{ d.order.paidAt | date:'yyyy/MM/dd HH:mm' }}</p>

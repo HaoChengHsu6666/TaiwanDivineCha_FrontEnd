@@ -1,7 +1,7 @@
 <div class="shopping-cart-container">
   <h2>您的購物車</h2>
 
-  <ng-container *ngIf="cart && cart.cartItems.length > 0; else emptyCart">
+  @if (store.items().length > 0) {
     <table class="cart-table">
       <thead>
         <tr>
@@ -16,42 +16,52 @@
         </tr>
       </thead>
       <tbody>
-        <tr *ngFor="let item of cart.cartItems">
-          <td><img [src]="item.imageUrl | assetUrl" alt="{{ item.productName }}" class="product-thumbnail"></td>
-          <td>
-            {{ item.productName }}（{{ item.variantLabel }}）
-            <div class="stock-note" *ngIf="!item.active">已下架，請移除後再結帳</div>
-          </td>
-          <td data-label="分類">{{ categoryLabel(item.category) }}</td>
-          <td data-label="價格">NT$ {{ item.price | number:'1.0-0' }}</td>
-          <td data-label="庫存">{{ item.stock }}</td>
-          <td data-label="數量">
-            <div class="quantity-control">
-              <button type="button" aria-label="減少數量" (click)="updateQuantity(item, item.quantity - 1)" [disabled]="item.quantity <= 1">-</button>
-              <span>{{ item.quantity }}</span>
-              <button type="button" aria-label="增加數量" (click)="updateQuantity(item, item.quantity + 1)" [disabled]="!item.active || item.quantity >= item.stock">+</button>
-            </div>
-          </td>
-          <td data-label="小計">NT$ {{ item.subtotal | number:'1.0-0' }}</td>
-          <td class="delete-cell">
-            <button type="button" (click)="removeItem(item)" class="delete-button" [attr.aria-label]="'移除 ' + item.productName">
-              <mat-icon>delete</mat-icon>
-            </button>
-          </td>
-        </tr>
+        @for (item of store.items(); track item.variantId) {
+          <tr>
+            <td><img [src]="item.imageUrl | assetUrl" [alt]="item.productName" class="product-thumbnail"></td>
+            <td>
+              {{ item.productName }}（{{ item.variantLabel }}）
+              @if (!item.active) {
+                <div class="stock-note">已下架，請移除後再結帳</div>
+              } @else if (item.quantity > item.stock) {
+                <div class="stock-note">{{ item.stock > 0 ? '庫存只剩 ' + item.stock + ' 件，請調整數量' : '已售完，請移除' }}</div>
+              }
+            </td>
+            <td data-label="分類">{{ categoryLabel(item.category) }}</td>
+            <td data-label="價格">NT$ {{ item.price | number:'1.0-0' }}</td>
+            <td data-label="庫存">{{ item.stock }}</td>
+            <td data-label="數量">
+              <div class="quantity-control">
+                <button type="button" aria-label="減少數量" (click)="decrease(item)" [disabled]="item.quantity <= 1">-</button>
+                <span aria-live="polite">{{ item.quantity }}</span>
+                <button type="button" aria-label="增加數量" (click)="increase(item)"
+                        [disabled]="!item.active || item.quantity >= item.stock">+</button>
+              </div>
+            </td>
+            <td data-label="小計">NT$ {{ item.subtotal | number:'1.0-0' }}</td>
+            <td class="delete-cell">
+              <button type="button" (click)="remove(item)" class="delete-button" [attr.aria-label]="'移除 ' + item.productName">
+                <mat-icon>delete</mat-icon>
+              </button>
+            </td>
+          </tr>
+        }
       </tbody>
     </table>
 
     <div class="cart-summary">
-      <p class="stock-note" role="alert" *ngIf="delistedItems.length > 0">
-        {{ delistedNames }}已下架，請先移除後再結帳。
-      </p>
-      <h3>總金額: NT$ {{ cart.totalAmount | number:'1.0-0' }}</h3>
-      <button mat-raised-button color="primary" (click)="onCheckoutClick()" [disabled]="delistedItems.length > 0">前往結帳</button>
+      <app-cart-summary />
+      @if (blockedReason()) {
+        <p class="stock-note" role="alert">{{ blockedReason() }}</p>
+      }
+      <button mat-raised-button color="primary" (click)="onCheckoutClick()" [disabled]="!!blockedReason() || store.syncing()">前往結帳</button>
     </div>
-  </ng-container>
-
-  <ng-template #emptyCart>
+  } @else if (store.loadError() && store.totalCount() > 0) {
+    <p class="empty-cart-message" role="alert">無法載入購物車，請稍後再試。
+      <button mat-button color="primary" type="button" (click)="store.refresh()">重試</button></p>
+  } @else if (store.loaded()) {
     <p class="empty-cart-message">您的購物車是空的。</p>
-  </ng-template>
+  } @else {
+    <p class="empty-cart-message">載入中…</p>
+  }
 </div>

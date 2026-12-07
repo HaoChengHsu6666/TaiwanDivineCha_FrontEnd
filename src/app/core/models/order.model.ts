@@ -61,6 +61,8 @@ export interface CreateOrderRequest {
   pickupStoreId?: string;
   notes?: string | null;
   atmAccountLast5?: string;
+  /** 已套用的優惠碼 (可省略)；不能使用時後端回 400 並說明原因。金額一律由後端計算。 */
+  couponCode?: string | null;
 }
 
 export interface OrderItem {
@@ -94,7 +96,15 @@ export interface Order {
   pickupStoreAddress: string | null;
   notes: string | null;
   atmAccountLast5: string | null;
+  /** 實付金額 = subtotalAmount - promotionDiscount - couponDiscount + shippingFee。 */
   totalAmount: number;
+  /** 金額明細快照 (下單當時)；舊訂單 subtotalAmount = totalAmount、折扣為 0。 */
+  subtotalAmount?: number;
+  promotionName?: string | null;
+  promotionDiscount?: number;
+  couponCode?: string | null;
+  couponDiscount?: number;
+  shippingFee?: number;
   trackingNumber: string | null;
   /** 取消原因 (例如「逾期未付款，系統自動取消。」)。 */
   cancelReason: string | null;

@@ -31,7 +31,7 @@ export class AuthModalComponent implements OnInit {
 
   constructor(
     public dialogRef: MatDialogRef<AuthModalComponent>,
-    @Inject(MAT_DIALOG_DATA) public data: { selectedTabIndex: number },
+    @Inject(MAT_DIALOG_DATA) public data: { selectedTabIndex: number; returnUrl?: string },
     private fb: FormBuilder,
     private authService: AuthService,
     private snackBar: MatSnackBar,
@@ -40,7 +40,8 @@ export class AuthModalComponent implements OnInit {
     // private dialog: MatDialog // 如果 AuthModalComponent 內部沒有直接打開其他 MatDialog，可以考慮移除
   ) {
     this.selectedTabIndex = data.selectedTabIndex;
-    this.returnUrl = this.route.snapshot.queryParams['returnUrl'] || '/';
+    // 例如購物車的「前往結帳」帶入 /checkout：登入 (並合併購物車) 後直接前往
+    this.returnUrl = data.returnUrl || this.route.snapshot.queryParams['returnUrl'] || '/';
   }
 
   ngOnInit(): void {

@@ -15,7 +15,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr *ngFor="let item of cart!.cartItems">
+          <tr *ngFor="let item of store.items()">
             <td><img [src]="item.imageUrl | assetUrl" alt="{{ item.productName }}" class="product-thumbnail"></td>
             <td>{{ item.productName }}（{{ item.variantLabel }}）</td>
             <td data-label="價格">NT$ {{ item.price | number:'1.0-0' }}</td>
@@ -27,12 +27,11 @@
       <p class="stock-note" role="alert" *ngIf="delistedNames">
         {{ delistedNames }}已下架，無法結帳。請<a routerLink="/cart">回購物車</a>移除後再送出訂單。
       </p>
-      <div class="total-amount-summary">
-        <h3>總金額: NT$ {{ cart!.totalAmount | number:'1.0-0' }}</h3>
-      </div>
+      <!-- 金額明細 (伺服器計算：促銷、優惠碼、運費)，可在這裡輸入或移除優惠碼 -->
+      <app-cart-summary class="checkout-summary" />
     </ng-container>
     <ng-template #emptyCart>
-      <p class="empty-cart-message" *ngIf="cartLoaded">您的購物車是空的。</p>
+      <p class="empty-cart-message" *ngIf="store.loaded()">您的購物車是空的。</p>
     </ng-template>
   </div>
 

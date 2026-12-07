@@ -19,7 +19,8 @@
     </div>
 
     <p>{{ deliveryLabels[o.deliveryMethod] }} / {{ paymentLabels[o.paymentMethod] }}，
-      總金額 <strong>NT$ {{ o.totalAmount | number:'1.0-0' }}</strong></p>
+      總金額 <strong>NT$ {{ o.totalAmount | number:'1.0-0' }}</strong>
+      <ng-container *ngIf="(o.promotionDiscount || 0) + (o.couponDiscount || 0) > 0">（已折抵 NT$ {{ (o.promotionDiscount || 0) + (o.couponDiscount || 0) | number:'1.0-0' }}）</ng-container></p>
     <p class="notice" *ngIf="o.paymentDeadline">
       請於 {{ o.paymentDeadline | date:'yyyy/MM/dd HH:mm' }} 前完成{{ o.paymentMethod === 'CREDIT_CARD' ? '信用卡付款' : '轉帳' }}，逾期未付款將自動取消。
     </p>

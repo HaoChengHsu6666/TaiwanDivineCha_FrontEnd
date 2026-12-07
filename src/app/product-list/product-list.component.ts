@@ -7,7 +7,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { of } from 'rxjs';
 import { catchError, distinctUntilChanged, map, switchMap, tap } from 'rxjs/operators';
 import { ProductService } from '../core/services/product.service';
-import { CartService } from '../core/services/cart.service';
+import { CartStore } from '../core/services/cart.store';
 import { LOW_STOCK_THRESHOLD, Product, categoryLabel, matchesSearch, priceText } from '../core/models/product.model';
 import { FlavorTag, parseFlavorTags } from '../core/models/tea-profile.model';
 import { AssetUrlPipe } from '../shared/asset-url.pipe';
@@ -32,7 +32,7 @@ export class ProductListComponent {
   private readonly productService = inject(ProductService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly cartService = inject(CartService);
+  private readonly cartStore = inject(CartStore);
   private readonly snackBar = inject(MatSnackBar);
   private readonly dialog = inject(MatDialog);
 
@@ -157,17 +157,13 @@ export class ProductListComponent {
   }
 
   addToCart({ variant, quantity }: ProductOptionsResult): void {
-    this.cartService.addToCart(variant.id, quantity).subscribe({
-      next: () => {
-        this.snackBar.open('已加入購物車', '關閉', { duration: 3000 });
-      },
-      error: (err: HttpErrorResponse) => {
-        // 未登入 → 401；庫存不足 / 已下架 → 後端回中文 message
-        const message = err.status === 401
-          ? '請先登入後再加入購物車。'
-          : err.error?.message || '加入購物車失敗，請稍後再試。';
-        this.snackBar.open(message, '關閉', { duration: 4000 });
-      }
+    // 未登入也能加入 (存在本機，登入時自動合併)
+    this.cartStore.add(variant.id, quantity, variant.stock).subscribe({
+      next: () => this.snackBar.open('已加入購物車', '查看購物車', { duration: 4000 })
+        .onAction().subscribe(() => this.router.navigate(['/cart'])),
+      error: (err: HttpErrorResponse) =>
+        // 庫存不足 / 已下架 → 後端 (或本機購物車) 的中文 message
+        this.snackBar.open(err.error?.message || '加入購物車失敗，請稍後再試。', '關閉', { duration: 4000 })
     });
   }
 }

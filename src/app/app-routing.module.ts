@@ -1,7 +1,6 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 import { HomeComponent } from './home/home.component'; // 導入 HomeComponent
-import { ShoppingCartComponent } from './shopping-cart/shopping-cart.component'; // 導入 ShoppingCartComponent
 import { BrandStoryComponent } from './brand-story/brand-story.component';
 import { FAQComponent } from './faq/faq.component';
 import { AdminGuard } from './core/guards/admin.guard';
@@ -32,7 +31,10 @@ const routes: Routes = [
           path: 'tea-finder',
           loadComponent: () => import('./tea-finder/tea-finder.component').then(m => m.TeaFinderComponent)
         },
-        { path: 'cart', component: ShoppingCartComponent }, // 購物車頁面
+        { // 購物車 (訪客也可使用；standalone + 惰性載入，狀態在 CartStore)
+          path: 'cart',
+          loadComponent: () => import('./shopping-cart/shopping-cart.component').then(m => m.ShoppingCartComponent)
+        },
         { path: 'brand-story', component: BrandStoryComponent }, // 品牌故事頁面
         { path: 'faq', component: FAQComponent }, // 常見問題頁面
         // 需登入的頁面都是 standalone + 惰性載入 (loadComponent)，不進初始 bundle

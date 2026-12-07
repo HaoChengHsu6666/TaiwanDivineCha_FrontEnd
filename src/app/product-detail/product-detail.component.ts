@@ -13,7 +13,8 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { AssetUrlPipe } from '../shared/asset-url.pipe';
 import { BrewAssistantComponent } from './brew-assistant/brew-assistant.component';
-import { CartService } from '../core/services/cart.service';
+import { CartStore } from '../core/services/cart.store';
+import { Router } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { resolveAssetUrl } from '../core/utils/asset-url';
 
@@ -49,7 +50,8 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private productService: ProductService,
     private location: Location,
-    private cartService: CartService,
+    private cartStore: CartStore,
+    private router: Router,
     private snackBar: MatSnackBar,
     private viewContainer: ViewContainerRef
   ) { }
@@ -143,17 +145,13 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
       return;
     }
 
-    this.cartService.addToCart(variant.id, this.quantity).subscribe({
-      next: () => {
-        this.snackBar.open('已加入購物車', '關閉', { duration: 3000 });
-      },
-      error: (err: HttpErrorResponse) => {
-        // 未登入 → 401；庫存不足 (含購物車內已有的數量) / 已下架 → 後端回中文 message
-        const message = err.status === 401
-          ? '請先登入後再加入購物車。'
-          : err.error?.message || '加入購物車失敗，請稍後再試。';
-        this.snackBar.open(message, '關閉', { duration: 4000 });
-      }
+    // 未登入也能加入 (存在本機，登入時自動合併)
+    this.cartStore.add(variant.id, this.quantity, variant.stock).subscribe({
+      next: () => this.snackBar.open('已加入購物車', '查看購物車', { duration: 4000 })
+        .onAction().subscribe(() => this.router.navigate(['/cart'])),
+      error: (err: HttpErrorResponse) =>
+        // 庫存不足 (含購物車內已有的數量) / 已下架 → 後端 (或本機購物車) 的中文 message
+        this.snackBar.open(err.error?.message || '加入購物車失敗，請稍後再試。', '關閉', { duration: 4000 })
     });
   }
 

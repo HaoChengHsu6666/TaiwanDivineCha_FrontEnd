@@ -76,6 +76,11 @@
           </tr>
         </tbody>
       </table>
+      <ng-container *ngIf="(o.promotionDiscount || 0) + (o.couponDiscount || 0) > 0">
+        <p class="breakdown">商品小計：NT$ {{ o.subtotalAmount | number:'1.0-0' }}</p>
+        <p class="breakdown" *ngIf="o.promotionDiscount">優惠「{{ o.promotionName }}」：-NT$ {{ o.promotionDiscount | number:'1.0-0' }}</p>
+        <p class="breakdown" *ngIf="o.couponDiscount">優惠碼 {{ o.couponCode }}：-NT$ {{ o.couponDiscount | number:'1.0-0' }}</p>
+      </ng-container>
       <p class="total">總金額：NT$ {{ o.totalAmount | number:'1.0-0' }}</p>
     </section>
   </ng-container>

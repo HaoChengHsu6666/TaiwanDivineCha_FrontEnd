@@ -61,14 +61,7 @@ h2 {
   border-radius: 4px;
 }
 
-.total-amount-summary {
-  text-align: right;
-  font-size: 1.2em;
-  font-weight: bold;
-  color: #333;
-  padding-top: 15px;
-  border-top: 1px solid #eee;
-}
+.checkout-summary { display: block; max-width: 420px; margin-left: auto; padding-top: 15px; border-top: 1px solid #eee; }
 
 .delivery-payment-sections {
   display: flex;
@@ -179,7 +172,7 @@ mat-form-field {
     }
   }
 
-  .total-amount-summary { font-size: 1em; }
+  .checkout-summary { max-width: none; }
 
   .actions {
     flex-direction: column-reverse;

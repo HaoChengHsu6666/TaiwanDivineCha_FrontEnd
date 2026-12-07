@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -14,10 +14,10 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { HttpErrorResponse } from '@angular/common/http';
 import { finalize } from 'rxjs';
 import { OrderService } from '../core/services/order.service';
-import { CartService } from '../core/services/cart.service';
+import { CartStore } from '../core/services/cart.store';
+import { CartSummaryComponent } from '../shared/cart-summary/cart-summary.component';
 import { UserService } from '../core/services/user.service';
 import { PaymentService } from '../core/services/payment.service';
-import { Cart } from '../core/models/cart.model';
 import {
   CreateOrderRequest, DELIVERY_METHOD_LABELS, DeliveryMethod, PAYMENT_METHOD_LABELS, PaymentMethod, PickupStore
 } from '../core/models/order.model';
@@ -38,13 +38,13 @@ import { PICKUP_PAYMENT_DAYS, SHOP_ATM_ACCOUNT } from '../core/constants/shop-pa
   selector: 'app-checkout',
   standalone: true, // 惰性載入 (loadComponent)：結帳頁與它的表單元件不進初始 bundle
   imports: [CommonModule, ReactiveFormsModule, RouterModule, MatButtonModule, MatFormFieldModule, MatInputModule,
-    MatSelectModule, AssetUrlPipe],
+    MatSelectModule, AssetUrlPipe, CartSummaryComponent],
   templateUrl: './checkout.component.html',
   styleUrls: ['./checkout.component.scss']
 })
 export class CheckoutComponent implements OnInit {
-  cart?: Cart;
-  cartLoaded = false;
+  /** 購物車與伺服器計價 (含促銷與優惠碼) 都在 CartStore；送出時帶上已套用的優惠碼。 */
+  readonly store = inject(CartStore);
   submitting = false;
   /** 訂單已成立、正在前往付款頁 (整頁導向前不可再送出；finalize 會把 submitting 設回 false，所以另用旗標)。 */
   redirecting = false;
@@ -78,7 +78,6 @@ export class CheckoutComponent implements OnInit {
 
   constructor(
     private fb: NonNullableFormBuilder,
-    private cartService: CartService,
     private orderService: OrderService,
     private userService: UserService,
     private paymentService: PaymentService,
@@ -95,7 +94,7 @@ export class CheckoutComponent implements OnInit {
       this.creditCardEnabled = config.creditCardEnabled;
       this.paymentMode = config.mode;
     });
-    this.loadCart();
+    this.store.refresh();
     this.prefillRecipient();
   }
 
@@ -121,12 +120,12 @@ export class CheckoutComponent implements OnInit {
   }
 
   get hasItems(): boolean {
-    return !!this.cart && this.cart.cartItems.length > 0;
+    return this.store.items().length > 0;
   }
 
   /** 已下架的商品名稱；有值時不能送出訂單 (需回購物車移除)，後端也會回 409。 */
   get delistedNames(): string {
-    return (this.cart?.cartItems ?? [])
+    return this.store.items()
       .filter(item => !item.active)
       .map(item => `「${item.productName}」`)
       .join('、');
@@ -140,18 +139,6 @@ export class CheckoutComponent implements OnInit {
     return this.checkoutForm.controls;
   }
 
-  loadCart(): void {
-    this.cartService.getCart().subscribe({
-      next: (data) => {
-        this.cart = data;
-        this.cartLoaded = true;
-      },
-      error: (err) => {
-        console.error('Failed to load cart', err);
-        this.cartLoaded = true;
-      }
-    });
-  }
 
   /** 以會員資料預先帶入收件人 (只填空白欄位，不覆蓋使用者已輸入的內容)。 */
   private prefillRecipient(): void {
@@ -211,6 +198,15 @@ export class CheckoutComponent implements OnInit {
         .onAction().subscribe(() => this.router.navigate(['/cart']));
       return;
     }
+    if (this.store.syncing()) {
+      this.snackBar.open('金額計算中，請稍候再送出。', '關閉', { duration: 3000 });
+      return;
+    }
+    const couponError = this.store.couponCode() ? this.store.pricing()?.couponError : null;
+    if (couponError) {
+      this.snackBar.open(`優惠碼無法使用：${couponError} 請移除優惠碼或調整購物車後再結帳。`, '關閉', { duration: 8000 });
+      return;
+    }
     if (this.checkoutForm.invalid) {
       this.checkoutForm.markAllAsTouched();
       this.snackBar.open('請檢查標示紅色的欄位。', '關閉', { duration: 4000 });
@@ -221,9 +217,12 @@ export class CheckoutComponent implements OnInit {
     this.orderService.createOrder(this.buildRequest())
       .pipe(finalize(() => this.submitting = false))
       .subscribe({
-        next: (order) => order.paymentMethod === 'CREDIT_CARD'
-          ? this.payOnline(order.orderNumber)
-          : this.router.navigate(['/order-complete', order.orderNumber]),
+        next: (order) => {
+          this.store.orderPlaced(); // 伺服器購物車已清空、優惠碼已使用
+          order.paymentMethod === 'CREDIT_CARD'
+            ? this.payOnline(order.orderNumber)
+            : this.router.navigate(['/order-complete', order.orderNumber]);
+        },
         error: (err: HttpErrorResponse) => this.handleSubmitError(err)
       });
   }
@@ -237,6 +236,7 @@ export class CheckoutComponent implements OnInit {
       recipientEmail: value.recipient.email.trim(),
       recipientPhone: value.recipient.phone.trim(),
       notes: value.notes.trim() || null,
+      couponCode: this.store.couponCode(),
     };
     if (this.isHomeDelivery) {
       request.deliveryAddress = value.deliveryAddress.trim();
@@ -279,10 +279,11 @@ export class CheckoutComponent implements OnInit {
       // 庫存不足：購物車保持原樣，引導回購物車調整數量
       this.snackBar.open(message, '回購物車', { duration: 8000 })
         .onAction().subscribe(() => this.router.navigate(['/cart']));
-      this.loadCart();
+      this.store.refresh();
       return;
     }
+    // 例如優惠碼已過期 / 用完 (400)，或購物車已在別的分頁送出而變空：重新計價讓畫面顯示原因
     this.snackBar.open(message, '關閉', { duration: 6000 });
-    this.loadCart(); // 例如購物車已在別的分頁送出而變空
+    this.store.refresh();
   }
 }

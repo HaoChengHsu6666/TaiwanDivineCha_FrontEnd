@@ -1,6 +1,6 @@
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, of, throwError } from 'rxjs';
+import { Observable, Subject, of, throwError } from 'rxjs';
 import { catchError, map, tap } from 'rxjs/operators'; // 導入 tap
 import { environment } from '../../../environments/environment';
 
@@ -26,6 +26,12 @@ export class AuthService {
    * 前後端不同網域 (Vercel + Render) 時 captchaId cookie 屬於第三方 cookie 會被瀏覽器擋下，所以不能只靠 cookie。
    */
   private captchaId: string | null = null;
+
+  /** 是否已登入 (signal 版本，供購物車徽章等畫面使用；與 isLoggedIn() 一致)。 */
+  readonly loggedIn = signal(!!localStorage.getItem('token'));
+  private readonly authEvents = new Subject<'login' | 'logout'>();
+  /** 登入成功 / 登出 (含 401 自動登出) 的事件：CartStore 據此合併訪客購物車或清空狀態。 */
+  readonly authEvents$ = this.authEvents.asObservable();
 
   constructor(private http: HttpClient) { }
 
@@ -95,6 +101,8 @@ export class AuthService {
           localStorage.setItem('token', response.token);
           this.setProfileCompleted(response.isProfileCompleted === true);
           this.setRole(response.role);
+          this.loggedIn.set(true);
+          this.authEvents.next('login');
         }
       }),
       catchError(this.handleError)
@@ -193,6 +201,10 @@ export class AuthService {
     localStorage.removeItem('isProfileCompleted');
     localStorage.removeItem('role');
     localStorage.removeItem('currentUser'); // 保留移除 currentUser，以防舊資料殘留
+    if (this.loggedIn()) {
+      this.loggedIn.set(false);
+      this.authEvents.next('logout');
+    }
     // 您可能還需要導航到登入頁面或主頁
   }
 }
