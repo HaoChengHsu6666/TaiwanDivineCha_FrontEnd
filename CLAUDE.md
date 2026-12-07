@@ -26,7 +26,7 @@ Angular 17 storefront (NgModule-based shell; the product pages and logged-in pag
   - Don't write raw `@media (max-width: …)` widths in components.
 - **Global rules** (`src/styles.scss`, kept tiny because it counts toward the initial bundle):
   - `box-sizing: border-box` everywhere.
-  - `overflow-x: clip` on `html, body`. It is `clip`, not `hidden`, so the sticky mobile header and Material's dialog scroll lock keep working. Because it hides overflow instead of showing a scrollbar, check for overflowing elements by measuring them (`getBoundingClientRect().right` beyond the viewport), not by looking for a scrollbar.
+  - `overflow-x: clip` on `html, body`, which must **not** also get `height: 100%`: that pins `<body>` to one viewport while the page overflows it, and iOS WebKit then also clips vertically, so everything below the first screen stops painting (seen on the home page as tea cards cut mid-row and a blank area with only the 「了解更多」 button). Let `html`/`body` grow with the content; pages that need a full-height area use their own `min-height` (prefer `svh` with a `vh` fallback). The home hero uses `isolation: isolate` instead of a negative `z-index`. It is `clip`, not `hidden`, so the sticky mobile header and Material's dialog scroll lock keep working. Because it hides overflow instead of showing a scrollbar, check for overflowing elements by measuring them (`getBoundingClientRect().right` beyond the viewport), not by looking for a scrollbar.
   - `img, video { max-width: 100% }`, except inside `td`/`th`: in auto-width table cells a percentage max-width collapses fixed-size thumbnails to 0px.
 - **Header** (`layout/`):
   - Desktop shows the full nav plus the welcome text, which may wrap to two lines.

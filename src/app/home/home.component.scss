@@ -5,8 +5,9 @@
   position: relative;
   width: 100%;
   height: 100vh;
+  height: 100svh; // iOS 網址列收合時不跟著跳動 (不支援的瀏覽器用上一行的 vh)
   overflow: hidden;
-  z-index: -1;
+  isolation: isolate; // 自己的堆疊層 (原本的 z-index: -1 會被畫到 body 之下，iOS 上容易整塊消失)
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
@@ -174,7 +175,7 @@
 
 // --- 手機：輪播縮短、字級縮小、分類卡片 2 欄 ---
 @include bp.mobile {
-  .hero-section { height: 60vh; min-height: 320px; }
+  .hero-section { height: 60vh; height: 60svh; min-height: 320px; }
 
   .hero-content {
     width: 90%;

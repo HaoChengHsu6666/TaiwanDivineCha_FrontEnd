@@ -5,8 +5,10 @@
   box-sizing: border-box;
 }
 
+/* 不可設 height: 100%：body 會被固定為一個視窗高，頁面內容全都「溢出」body。iOS WebKit 會把
+   overflow-x: clip 也套用到垂直方向，於是一個視窗高以下的內容不再繪出 (首頁商品卡片被切一半、
+   下方整片空白只剩「了解更多」按鈕)。讓 html / body 隨內容長高，裁切就不會切到任何東西 */
 html, body {
-  height: 100%;
   margin: 0;
   font-family: Roboto, "Helvetica Neue", sans-serif;
   scroll-behavior: smooth; // 平滑捲動
