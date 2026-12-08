@@ -13,10 +13,13 @@ Angular 17 storefront (NgModule-based shell; the product pages and logged-in pag
   - **Don't** import `BrowserAnimationsModule`. `provideAnimationsAsync()` lazy-loads the animation engine, and the eager module would add about 65 kB back.
   - Material modules used only by lazy modules (Card, Tabs → `AuthModule`; List → the store picker) aren't imported in `AppModule`.
   - The remaining warnings are the 500 kB soft limit and a few component stylesheets over 2 kB (all under 3.2 kB). When a stylesheet nears the 4 kB error, move a self-contained widget into its own standalone component, as with `layout/mobile-nav` and `shared/contact-fab`.
-- **CI:** `.github/workflows/ci.yml` runs `npm ci` + `npm run build` (including the budget check) on every push and PR.
+- **CI:** `.github/workflows/ci.yml` runs `npm ci`, `npm run test:ci` and `npm run build` (including the budget check) on every push and PR.
 - `npm run watch` — dev build in watch mode
-- `npm test` — Karma/Jasmine. There are currently **no spec files**, and schematics in `angular.json` set `skipTests: true`, so `ng generate` won't create them.
+- `npm test` — Karma/Jasmine in watch mode (opens Chrome). `npm run test:ci` runs once in headless Chrome through the `ChromeHeadlessCI` launcher in `karma.conf.js` (`--no-sandbox`, as Angular's CI guide recommends for Linux containers). The only spec is `core/services/cart.store.spec.ts` (7 cases: guest `localStorage` + stock cap + sanitizing, member optimistic update + 409 rollback + stale previews ignored, login merge + failure), using the real `CartService` with `provideHttpClientTesting()` and stubs for `AuthService`/`MatSnackBar`. Schematics in `angular.json` still set `skipTests: true`, so write specs by hand. Karma runs on its own origin and Chrome profile, so specs never touch the `localhost:4200` storage.
 - Generated components default to `standalone: false` and `scss`; declare new components in the relevant NgModule.
+- **Assets:** keep images in `src/assets` under ~250 KB, sized for how they are displayed (the hero and backgrounds were re-encoded from 10.6 MB to 1.1 MB in total, filenames unchanged; `tea_2.jpg` 1487 px, the 26 px Instagram glyph 96 px). `productlist_background.jpg` used to be a PNG named `.jpg`; it is a real JPEG now.
+- **`src/index.html` metadata:** `lang="zh-Hant"`, the Chinese title and description, and Open Graph/Twitter tags with **absolute** URLs (`https://taiwan-divine-cha.vercel.app/`, `assets/og-image.jpg` 1200×630). Update them if the domain changes. Crawlers don't run JS, so these are site-wide; per-product previews need SSR or prerendering.
+- `README.md` is the public overview (architecture, CartStore, bundle numbers, tests): keep its numbers in sync.
 
 ## Responsive design (RWD)
 
