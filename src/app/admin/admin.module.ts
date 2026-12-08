@@ -1,5 +1,7 @@
 import { AssetUrlPipe } from '../shared/asset-url.pipe';
 import { AdminTeaProfilePanelComponent } from './admin-tea-profile-panel/admin-tea-profile-panel.component';
+import { AdminPromotionListComponent } from './admin-promotion-list/admin-promotion-list.component';
+import { AdminCouponListComponent } from './admin-coupon-list/admin-coupon-list.component';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule } from '@angular/forms';
@@ -31,6 +33,8 @@ import { AdminVariantPanelComponent } from './admin-variant-panel/admin-variant-
     AdminUserListComponent,
     AdminVariantPanelComponent,
     AdminTeaProfilePanelComponent,
+    AdminPromotionListComponent,
+    AdminCouponListComponent,
   ],
   imports: [
     CommonModule,

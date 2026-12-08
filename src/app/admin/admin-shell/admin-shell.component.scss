@@ -23,14 +23,16 @@
   }
 }
 
-// 手機：三個頁籤平均分配寬度，高度 48px 方便點按
+// 手機：五個頁籤放不下時可左右滑動 (不換行、不撐開頁面)，高度 48px 方便點按
 @include bp.mobile {
   .admin-tabs {
     margin-top: 8px;
     padding: 0 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
 
     a {
-      flex: 1;
+      flex: 1 0 auto;
       display: flex;
       align-items: center;
       justify-content: center;

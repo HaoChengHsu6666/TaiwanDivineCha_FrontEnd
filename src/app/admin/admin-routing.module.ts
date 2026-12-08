@@ -1,3 +1,5 @@
+import { AdminPromotionListComponent } from './admin-promotion-list/admin-promotion-list.component';
+import { AdminCouponListComponent } from './admin-coupon-list/admin-coupon-list.component';
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 import { AdminShellComponent } from './admin-shell/admin-shell.component';
@@ -20,6 +22,8 @@ const routes: Routes = [
       { path: 'products/new', component: AdminProductFormComponent },
       { path: 'products/:id', component: AdminProductFormComponent },
       { path: 'users', component: AdminUserListComponent },
+      { path: 'promotions', component: AdminPromotionListComponent },
+      { path: 'coupons', component: AdminCouponListComponent },
     ]
   },
 ];

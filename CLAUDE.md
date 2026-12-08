@@ -109,7 +109,8 @@ Angular 17 storefront (NgModule-based shell; the product pages and logged-in pag
   - Order views show 「名稱（店號 xxxxxx）地址」.
   - `StoreService` (`core/services/store.service.ts`) is used only by the picker, so it stays out of the initial bundle.
   - The store data is backend **sample data** until an official list or ECPay is connected.
-- **Back office** (`admin/`, lazy, inside `AdminShellComponent` with 訂單管理 / 商品管理 / 會員管理 tabs):
+- **Back office** (`admin/`, lazy, inside `AdminShellComponent` with 訂單管理 / 商品管理 / 促銷活動 / 優惠碼管理 / 會員管理 tabs; on mobile the tab bar scrolls sideways):
+  - **促銷活動** (`AdminPromotionListComponent`, `/admin/promotions`) and **優惠碼管理** (`AdminCouponListComponent`, `/admin/coupons`): a list (status badge from the backend's `status`, rule summary via `promotionSummary`/`couponSummary`, period, priority; coupons show a 已使用/上限 progress bar and 剩 N 次) with an inline create/edit panel and a live one-line preview of the rule, plus 啟用/停用 (`PATCH …/active`). Dates use native `datetime-local` inputs (`toDateTimeInput` trims the backend `LocalDateTime`). A coupon's code is editable only on create. Backend 400/409 messages (duplicate code, limit below usage) show in a snackbar. Shared styles live in `src/styles/_admin-campaign.scss` (`@include campaign.page`). API: `core/services/admin-promotion.service.ts`; types/labels: `core/models/promotion.model.ts`; rules: `core/validators/promotion-rules.ts` (mirrors the backend DTOs).
   - `AdminUserListComponent` (`/admin/users`, `core/services/admin-user.service.ts`, `core/models/admin-user.model.ts`):
     - search (email or name), role filter and paging, all kept in the URL query params;
     - email-verification and role badges;

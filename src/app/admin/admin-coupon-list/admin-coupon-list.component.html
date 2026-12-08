@@ -1,0 +1,108 @@
+<div class="campaign-page">
+  <div class="page-head">
+    <h2>優惠碼管理</h2>
+    <button mat-raised-button color="primary" type="button" (click)="startCreate()" [disabled]="editing !== null">新增優惠碼</button>
+  </div>
+  <p class="hint">顧客在購物車 / 結帳輸入的優惠碼。最低消費以扣掉自動促銷後的金額計算；取消的訂單會歸還使用次數。</p>
+
+  <form class="editor" *ngIf="editing !== null" [formGroup]="form" (ngSubmit)="save()">
+    <h3>{{ isNew ? '新增優惠碼' : '編輯優惠碼 ' + form.controls.code.value }}</h3>
+    <p class="summary-line" aria-live="polite">{{ preview }}</p>
+    <div class="grid">
+      <mat-form-field>
+        <mat-label>優惠碼</mat-label>
+        <input matInput formControlName="code" maxlength="32" autocomplete="off" placeholder="例如 TEA100">
+        <mat-hint *ngIf="isNew">3–32 個英數字、- 或 _ (存成大寫，建立後不可修改)</mat-hint>
+        <mat-error>需為 3–32 個英文字母、數字、- 或 _</mat-error>
+      </mat-form-field>
+      <mat-form-field class="span2">
+        <mat-label>說明 (顧客看得到)</mat-label>
+        <input matInput formControlName="description" [maxlength]="limits.descriptionMax" placeholder="例如：滿 NT$1,000 現折 NT$100">
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>折扣方式</mat-label>
+        <mat-select formControlName="discountType">
+          <mat-option *ngFor="let d of discountTypes" [value]="d">{{ discountLabels[d] }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ form.controls.discountType.value === 'PERCENTAGE' ? '折抵百分比 (%)' : '折抵金額 (元)' }}</mat-label>
+        <input matInput type="number" min="1" formControlName="discountValue">
+        <mat-error>{{ form.controls.discountType.value === 'PERCENTAGE' ? '需介於 1–100' : '需大於 0' }}</mat-error>
+      </mat-form-field>
+      <mat-form-field *ngIf="form.controls.discountType.value === 'PERCENTAGE'">
+        <mat-label>最多折抵 (元，可空白)</mat-label>
+        <input matInput type="number" min="1" formControlName="maxDiscountAmount">
+        <mat-error>需大於 0</mat-error>
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>最低消費 (元，0 = 不限)</mat-label>
+        <input matInput type="number" min="0" formControlName="minOrderAmount">
+        <mat-error>需為 0 以上</mat-error>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>使用次數上限 (空白 = 不限)</mat-label>
+        <input matInput type="number" min="1" formControlName="usageLimit">
+        <mat-hint *ngIf="editingCoupon as current">已使用 {{ current.usedCount }} 次，上限不可小於此數</mat-hint>
+        <mat-error>需至少 1 次</mat-error>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>開始時間 (可空白)</mat-label>
+        <input matInput type="datetime-local" formControlName="startAt">
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>結束時間 (可空白)</mat-label>
+        <input matInput type="datetime-local" formControlName="endAt">
+      </mat-form-field>
+    </div>
+    <p class="error" *ngIf="form.hasError('period')">結束時間需晚於開始時間。</p>
+    <label class="check"><input type="checkbox" formControlName="active"> 啟用</label>
+    <div class="actions">
+      <button mat-button type="button" (click)="cancel()" [disabled]="saving">取消</button>
+      <button mat-raised-button color="primary" type="submit" [disabled]="saving">{{ saving ? '儲存中…' : '儲存' }}</button>
+    </div>
+  </form>
+
+  <mat-spinner *ngIf="loading" diameter="40"></mat-spinner>
+  <p class="error" *ngIf="errorMessage">{{ errorMessage }}</p>
+
+  <div class="table-wrap" *ngIf="!loading && !errorMessage">
+    <table>
+      <thead>
+        <tr><th>優惠碼</th><th>規則</th><th>使用次數</th><th>期間</th><th>狀態</th><th></th></tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let c of coupons">
+          <td><code>{{ c.code }}</code><small *ngIf="c.description">{{ c.description }}</small></td>
+          <td>{{ summary(c) }}</td>
+          <td class="usage">
+            <ng-container *ngIf="c.usageLimit !== null; else noLimit">
+              <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="usagePercent(c)"
+                   [attr.aria-label]="'已使用 ' + c.usedCount + ' / ' + c.usageLimit">
+                <span [style.width.%]="usagePercent(c)" [class.full]="c.usedCount >= c.usageLimit"></span>
+              </div>
+              {{ c.usedCount }} / {{ c.usageLimit }}<small>剩 {{ c.remainingUses }} 次</small>
+            </ng-container>
+            <ng-template #noLimit>{{ c.usedCount }} 次<small>不限次數</small></ng-template>
+          </td>
+          <td class="nowrap">
+            {{ c.startAt ? (c.startAt | date:'yyyy/MM/dd HH:mm') : '即日起' }}<small>{{ c.endAt ? '至 ' + (c.endAt | date:'yyyy/MM/dd HH:mm') : '不限結束時間' }}</small>
+          </td>
+          <td><span class="tag" [ngClass]="c.status">{{ statusLabels[c.status] }}</span></td>
+          <td class="row-actions">
+            <button mat-button type="button" (click)="startEdit(c)" [disabled]="editing !== null">編輯</button>
+            <button mat-stroked-button type="button" [color]="c.active ? 'warn' : 'primary'"
+                    [disabled]="togglingId !== null" (click)="toggle(c)">
+              {{ togglingId === c.id ? '處理中…' : c.active ? '停用' : '啟用' }}
+            </button>
+          </td>
+        </tr>
+        <tr *ngIf="coupons.length === 0">
+          <td colspan="6" class="empty">尚無優惠碼</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

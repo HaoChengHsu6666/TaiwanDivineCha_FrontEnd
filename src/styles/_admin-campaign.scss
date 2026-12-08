@@ -1,0 +1,84 @@
+// 後台「促銷活動」與「優惠碼管理」共用的版面 (清單 + 行內編輯面板)。只被惰性載入的後台元件 @include。
+@use 'breakpoints' as bp;
+
+@mixin page {
+  .campaign-page { max-width: 1200px; margin: 20px auto; padding: 0 16px; }
+
+  .page-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+
+    h2 { margin: 0; }
+  }
+
+  .hint { color: #666; font-size: 0.9em; }
+  .error { color: #c62828; }
+
+  .editor {
+    margin: 16px 0;
+    padding: 16px;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+
+    h3 { margin: 0 0 8px; }
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 12px;
+
+    .wide { grid-column: 1 / -1; }
+  }
+
+  .summary-line { margin: 0 0 8px; padding: 8px 12px; border-radius: 6px; background: #f1f8e9; color: #33691e; }
+
+  .check { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+
+  .actions { display: flex; gap: 8px; justify-content: flex-end; }
+
+  .table-wrap { overflow-x: auto; margin-top: 16px; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+
+    th, td { padding: 8px; text-align: left; border-bottom: 1px solid #e0e0e0; vertical-align: top; }
+    th { background: #f5f5f5; white-space: nowrap; }
+    small { display: block; color: #777; }
+    .nowrap { white-space: nowrap; }
+    .row-actions { text-align: right; white-space: nowrap; }
+    .empty { text-align: center; color: #777; }
+  }
+
+  .tag {
+    padding: 1px 8px;
+    border-radius: 10px;
+    font-size: 0.85em;
+    white-space: nowrap;
+    background: #eee;
+    color: #757575;
+
+    &.RUNNING { background: #e8f5e9; color: #2e7d32; }
+    &.SCHEDULED { background: #e3f2fd; color: #1565c0; }
+    &.EXHAUSTED { background: #fff3e0; color: #e65100; }
+  }
+
+  mat-spinner { margin: 40px auto; }
+
+  @include bp.below-desktop {
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  @include bp.mobile {
+    .campaign-page { margin-top: 12px; padding: 0 12px; }
+    .grid { grid-template-columns: minmax(0, 1fr); }
+    .page-head button, .actions button, .row-actions button { min-height: 44px; }
+    .actions { flex-direction: column-reverse; }
+  }
+}

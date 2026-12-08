@@ -1,0 +1,111 @@
+<div class="campaign-page">
+  <div class="page-head">
+    <h2>促銷活動</h2>
+    <button mat-raised-button color="primary" type="button" (click)="startCreate()" [disabled]="editing !== null">新增促銷</button>
+  </div>
+  <p class="hint">購物車符合條件時自動折扣；同時符合多個時只套用一個 (優先序高者，同優先序取折扣較大者)。儲存後前台立即生效。</p>
+
+  <form class="editor" *ngIf="editing !== null" [formGroup]="form" (ngSubmit)="save()">
+    <h3>{{ isNew ? '新增促銷' : '編輯促銷' }}</h3>
+    <p class="summary-line" aria-live="polite">{{ preview }}</p>
+    <div class="grid">
+      <mat-form-field class="wide">
+        <mat-label>名稱</mat-label>
+        <input matInput formControlName="name" [maxlength]="limits.nameMax" placeholder="例如：品茗三件組優惠">
+        <mat-error>請填寫名稱 (最多 {{ limits.nameMax }} 字)</mat-error>
+      </mat-form-field>
+      <mat-form-field class="wide">
+        <mat-label>說明 (購物車顯示)</mat-label>
+        <input matInput formControlName="description" [maxlength]="limits.descriptionMax" placeholder="例如：散裝茶任選 3 件現折 NT$200">
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>條件</mat-label>
+        <mat-select formControlName="ruleType">
+          <mat-option *ngFor="let r of ruleTypes" [value]="r">{{ ruleLabels[r] }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ form.controls.ruleType.value === 'MIN_QUANTITY' ? '件數門檻 (件)' : '金額門檻 (元)' }}</mat-label>
+        <input matInput type="number" min="1" formControlName="threshold">
+        <mat-error>{{ form.controls.ruleType.value === 'MIN_QUANTITY' ? '需為 1–' + limits.quantityMax + ' 件' : '需至少 NT$1' }}</mat-error>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>計算範圍</mat-label>
+        <mat-select formControlName="variantType">
+          <mat-option value="">全館商品</mat-option>
+          <mat-option *ngFor="let t of variantTypes" [value]="t">只算{{ variantLabels[t] }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>折扣方式</mat-label>
+        <mat-select formControlName="discountType">
+          <mat-option *ngFor="let d of discountTypes" [value]="d">{{ discountLabels[d] }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ form.controls.discountType.value === 'PERCENTAGE' ? '折抵百分比 (%)' : '折抵金額 (元)' }}</mat-label>
+        <input matInput type="number" min="1" formControlName="discountValue">
+        <mat-error>{{ form.controls.discountType.value === 'PERCENTAGE' ? '需介於 1–100' : '需大於 0' }}</mat-error>
+      </mat-form-field>
+      <mat-form-field *ngIf="form.controls.discountType.value === 'PERCENTAGE'">
+        <mat-label>最多折抵 (元，可空白)</mat-label>
+        <input matInput type="number" min="1" formControlName="maxDiscountAmount">
+        <mat-error>需大於 0</mat-error>
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>開始時間 (可空白)</mat-label>
+        <input matInput type="datetime-local" formControlName="startAt">
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>結束時間 (可空白)</mat-label>
+        <input matInput type="datetime-local" formControlName="endAt">
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>優先序 (數字大者優先)</mat-label>
+        <input matInput type="number" formControlName="priority">
+        <mat-error>需介於 {{ limits.priorityMin }}–{{ limits.priorityMax }}</mat-error>
+      </mat-form-field>
+    </div>
+    <p class="error" *ngIf="form.hasError('period')">結束時間需晚於開始時間。</p>
+    <label class="check"><input type="checkbox" formControlName="active"> 啟用</label>
+    <div class="actions">
+      <button mat-button type="button" (click)="cancel()" [disabled]="saving">取消</button>
+      <button mat-raised-button color="primary" type="submit" [disabled]="saving">{{ saving ? '儲存中…' : '儲存' }}</button>
+    </div>
+  </form>
+
+  <mat-spinner *ngIf="loading" diameter="40"></mat-spinner>
+  <p class="error" *ngIf="errorMessage">{{ errorMessage }}</p>
+
+  <div class="table-wrap" *ngIf="!loading && !errorMessage">
+    <table>
+      <thead>
+        <tr><th>名稱</th><th>規則</th><th>期間</th><th>優先序</th><th>狀態</th><th></th></tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let p of promotions">
+          <td>{{ p.name }}<small *ngIf="p.description">{{ p.description }}</small></td>
+          <td>{{ summary(p) }}</td>
+          <td class="nowrap">
+            {{ p.startAt ? (p.startAt | date:'yyyy/MM/dd HH:mm') : '即日起' }}<small>{{ p.endAt ? '至 ' + (p.endAt | date:'yyyy/MM/dd HH:mm') : '不限結束時間' }}</small>
+          </td>
+          <td>{{ p.priority }}</td>
+          <td><span class="tag" [ngClass]="p.status">{{ statusLabels[p.status] }}</span></td>
+          <td class="row-actions">
+            <button mat-button type="button" (click)="startEdit(p)" [disabled]="editing !== null">編輯</button>
+            <button mat-stroked-button type="button" [color]="p.active ? 'warn' : 'primary'"
+                    [disabled]="togglingId !== null" (click)="toggle(p)">
+              {{ togglingId === p.id ? '處理中…' : p.active ? '停用' : '啟用' }}
+            </button>
+          </td>
+        </tr>
+        <tr *ngIf="promotions.length === 0">
+          <td colspan="6" class="empty">尚無促銷活動</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
