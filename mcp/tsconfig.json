@@ -1,0 +1,19 @@
+{
+  // 只做型別檢查 (npm run typecheck)；執行檔由 esbuild 打包 (npm run build)。
+  // 會連同 ../src/app 的 tea-match.ts 與 core/models 一起檢查，但 Angular 的 tsconfig.app.json 只編 src/main.ts，
+  // 所以這個資料夾永遠不會進到 Angular build。
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022"],
+    "types": ["node"],
+    "strict": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "include": ["src", "test", "vitest.config.ts"]
+}

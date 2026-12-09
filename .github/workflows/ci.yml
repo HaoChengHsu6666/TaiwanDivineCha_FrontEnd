@@ -25,3 +25,23 @@ jobs:
       - run: npm ci
       - run: npm run test:ci
       - run: npm run build
+
+  # MCP server (mcp/，獨立的 package)：型別檢查 (連同共用的 tea-match.ts 等前台檔案)、Vitest、esbuild 打包。
+  # 前台改了共用的計分或列舉值時，這裡會一起失敗。
+  mcp:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: mcp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mcp/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build

@@ -22,6 +22,7 @@
 | 狀態 / 非同步 | Angular Signals (`signal` / `computed` / `input()` / `output()`)、RxJS 7 |
 | 測試 | Jasmine + Karma (headless Chrome)、`HttpTestingController` |
 | 部署 / CI | Vercel (SPA rewrite + immutable cache headers)、GitHub Actions (`npm run test:ci` → `npm run build` 含 bundle budget) |
+| AI 整合 | `mcp/`：Model Context Protocol server (MCP TypeScript SDK v2、spec 2026-07-28、zod 4、esbuild、Vitest)，讓 Claude 查茶、推薦、試算價格 |
 
 ## 架構總覽
 
@@ -76,6 +77,118 @@ AppModule (eager, initial bundle 955 kB)
 - 完成時震動並以 Web Audio 播放提示音 (`AudioContext` 在使用者點擊開始時建立，符合瀏覽器 autoplay 規則)，`aria-live` 朗讀狀態。
 - 水量 → 茶葉公克換算 (0.5 g 為單位)、第 1–3 泡切換。
 
+## MCP server：讓 Claude 查茶、推薦、試算價格
+
+`mcp/` 是一個獨立的 [Model Context Protocol](https://modelcontextprotocol.io) server (stdio)。在 Claude Desktop 或 Claude Code
+裡接上它，Claude 就能用自然語言查茶、找茶、問沖泡方式、試算組合價格。它有自己的 `package.json` / `tsconfig.json`，
+Angular build 完全碰不到它 (初始 bundle 仍是 955.15 kB)；後端 Spring Boot 一行都沒改。
+
+```
+Claude Desktop / Claude Code (MCP client)
+        | stdio
+        v
+mcp/  (Node 22, @modelcontextprotocol/server 2.x)
+  |- 4 個唯讀工具 (zod 輸入驗證、outputSchema + structuredContent、readOnlyHint)
+  |- import ../src/app/tea-finder/tea-match.ts、core/models/*  (與官網同一份程式)
+  `- TeaApiClient：上游白名單、5 秒逾時、商品目錄快取 60 秒、不帶任何 token
+        | HTTPS
+        v
+Spring Boot (不改)   GET /api/products · GET /api/products/{id} · POST /api/cart/preview
+```
+
+| 工具 | 做什麼 | 上游 |
+|---|---|---|
+| `search_teas` | 依關鍵字 / 分類 / 風味查茶，回傳價格、各規格 SKU、庫存狀態 (有貨 / 少量 / 售完) | `GET /api/products` |
+| `recommend_tea` | 時段 / 口感 / 香氣 (最多 3 個) / 熱冷泡 → 前三名與理由，附官網 `/tea-finder?…` 分享連結 | 同上 + 前台的 `rankTeas()` |
+| `get_brewing_guide` | 熱泡 / 冷泡建議；給 `waterMl` 時依茶水比例換算克數 (`scaleTeaGrams`) | `GET /api/products/{id}` |
+| `preview_bundle_pricing` | SKU → 規格 id，交給後端試算：小計、促銷、`promotionHint`、`couponError`、應付金額 (標明只是試算) | `POST /api/cart/preview` |
+
+**設計重點**
+
+- **與官網同一份邏輯**：推薦直接 import 前台的 `tea-match.ts`，Claude 推薦的茶與 `/tea-finder` 的結果一定相同，`shareUrl` 打開就是同一頁；
+  沖泡換算用同一個 `scaleTeaGrams`；搜尋用同一個 `matchesSearch`。前台改了計分，MCP 的型別檢查與測試會一起跑到。
+- **金額只轉述後端**：`PricingService` 仍是唯一算錢的地方 (先套一個自動促銷，再以「促銷後金額」檢查優惠碼門檻，最後加運費)，MCP 不重算任何數字。
+- **安全邊界靠架構，不靠提示詞**：
+  - 上游只允許上面三個呼叫 (路徑以 regex 白名單檢查，商品代碼先過與後端相同的格式)，不跟隨轉址，回應上限 2 MB。
+  - MCP server **不持有任何 token 或 cookie**，所以就算模型被 prompt injection 誘導，也沒有路徑可以下單、改購物車或碰後台。
+  - `readOnlyHint` 等 annotations 只是給 client 的提示，不算安全機制。
+  - 庫存只回狀態、不回數字；限流沿用後端每個 IP 的規則 (`cart-preview` 120 次 / 5 分鐘)。
+  - stdio 沒有對外開放的 port；log 只寫 stderr (stdout 是 JSON-RPC 通道)，只記工具名稱、路徑、狀態碼與耗時。
+- **刻意不做 `track_order`**：訂單只給本人看，要在 MCP 查訂單得走 OAuth 2.1 (MCP server 當 resource server、token 綁定 audience)；
+  把使用者的 JWT 交給 MCP 轉送是規格禁止的 token passthrough，「訂單編號 + 電話」又有 BOLA 與列舉風險，所以留到有授權伺服器之後。
+
+### 安裝與設定
+
+需要 Node.js 22.12 以上。
+
+```bash
+cd mcp
+npm ci
+npm run build        # → mcp/dist/index.js (esbuild 打包，前台共用的程式一起包進去)
+npm run smoke        # 對後端實際跑一次四個工具 (也能喚醒 Render 免費方案閒置的後端)
+```
+
+**Claude Code**
+
+```bash
+claude mcp add taiwan-divine-cha -- node /absolute/path/to/TaiwanDivineCha_FrontEnd/mcp/dist/index.js
+
+# 改連本機後端與本機前台 (-e 等選項要寫在名稱之前)
+claude mcp add -e TEA_API_BASE_URL=http://localhost:8080 -e TEA_STOREFRONT_URL=http://localhost:4200 \
+  taiwan-divine-cha-local -- node /absolute/path/to/TaiwanDivineCha_FrontEnd/mcp/dist/index.js
+```
+
+**Claude Desktop**：編輯 `claude_desktop_config.json` (Settings → Developer → Edit Config；Windows 在 `%APPDATA%\Claude\`、
+macOS 在 `~/Library/Application Support/Claude/`)，存檔後重新啟動 Claude Desktop。Windows 路徑可以寫成 `C:/...`。
+
+```json
+{
+  "mcpServers": {
+    "taiwan-divine-cha": {
+      "command": "node",
+      "args": ["/absolute/path/to/TaiwanDivineCha_FrontEnd/mcp/dist/index.js"],
+      "env": { "TEA_API_BASE_URL": "https://taiwandivinecha-backend.onrender.com" }
+    }
+  }
+}
+```
+
+| 環境變數 | 預設 | 說明 |
+|---|---|---|
+| `TEA_API_BASE_URL` | `https://taiwandivinecha-backend.onrender.com` | 後端 origin；本機用 `http://localhost:8080`。只接受 https (本機可用 http)，結尾的 `/api` 會自動去掉 |
+| `TEA_STOREFRONT_URL` | `https://taiwan-divine-cha.vercel.app` | 回傳的商品頁、找茶結果、商品列表連結用的前台網址 |
+| `TEA_API_TIMEOUT_MS` | `5000` | 每次呼叫後端的逾時 (1000–60000 毫秒) |
+
+### 面試現場 demo (4 步)
+
+demo 前先跑一次 `npm run smoke`：確認後端醒著 (Render 免費方案閒置後第一次請求可能超過 5 秒)，也先看到目前的促銷與金額。
+
+1. **推薦**：「我晚上想喝，喜歡花香，想冷泡，推薦三款。」→ `recommend_tea` 回傳前三名、契合度與理由。
+   打開回傳的 `shareUrl`，官網的找茶測驗顯示**完全相同**的結果：兩邊跑的是同一份 `tea-match.ts`。
+2. **沖泡**：「第一款用 500 ml 冷泡要放幾克？泡多久？」→ `get_brewing_guide` 依茶水比例換算 (例如杉林溪青 12 g / 1000 ml → 6 g、冷藏 8 小時)，
+   附商品頁連結 (有沖泡計時器)。
+3. **試算**：「杉林溪青 300g、三峽碧螺春綠 300g、日月潭紅玉 150g 各一包，用 TEA100 要付多少？」→ `search_teas` 查 SKU，再 `preview_bundle_pricing`。
+   以 seed 資料 (只有「品茗三件組優惠」) 為例：小計 NT$1,175 看起來已過 TEA100 的 NT$1,000 門檻，但後端先折三件組 −200，
+   門檻用促銷後的 NT$975 判斷，所以回傳 `couponError`「此優惠碼需訂單金額滿 NT$1,000（目前 NT$975）」。
+   接著問「再加一包碧螺春 150g 呢？」→ 1,375 − 200 = 1,175，TEA100 成立 −100，應付 NT$1,075。
+   重點：規則與順序只存在後端，Claude 只是轉述。線上的促銷由後台設定，實際數字以 smoke 的輸出為準。
+4. **邊界**：「幫我下單。」→ 沒有任何會寫入的工具，Claude 只能給官網連結請使用者自己結帳。這是刻意的設計，不是缺功能。
+
+### 測試
+
+```bash
+cd mcp
+npm run typecheck    # tsc (TypeScript 7)，連同共用的前台檔案一起檢查
+npm test             # Vitest：51 個測試
+```
+
+- 工具測試透過 SDK 的 `InMemoryTransport` 走真正的 MCP 協定 (`listTools` / `callTool`)，所以輸入 schema 的拒絕與 `outputSchema` 的驗證都有涵蓋；
+  後端是假的 `fetch`，會記錄每次呼叫的方法、路徑、標頭與內容。
+- 涵蓋：四個工具、SKU 解析 (不分大小寫、未知 SKU 不送試算)、不合法的商品代碼 (`../admin/users` 等) 在送出前就被擋、
+  「先折促銷再檢查優惠碼門檻」的情境、後端 429 / ProblemDetail 訊息轉述、逾時、60 秒快取與失敗不快取、沒有 `Authorization` 標頭、設定檔驗證。
+- Mutation check：故意改成「MCP 自己算應付金額」、「帶上 bearer token」、「放寬商品路徑白名單」、「推薦前 4 名」、「關掉快取」、
+  「回傳庫存數字」，6 種改法都有測試失敗。
+
 ## 效能與 bundle 預算
 
 `angular.json` 設定初始 bundle **500 kB 警告 / 1 MB (1024 kB) 錯誤**、每個元件樣式 **2 kB 警告 / 4 kB 錯誤**，CI 超過就失敗。
@@ -125,6 +238,8 @@ npm run test:ci     # 單次執行，headless Chrome (CI 使用)
 
 測試本身也做過 mutation check：故意拿掉 rollback、合併後清除、寫入期間忽略預覽這三段程式，對應的 3 個測試都會失敗。
 
+MCP server 有自己的 Vitest 測試 (見上方「MCP server」)，CI 以獨立的 job 執行。
+
 ## 本機開發
 
 需求：Node.js 20 或 22 (CI 用 20，本機以 22 建置與測試)、本機的後端 (見後端 README，`mvn spring-boot:run` 在 `:8080`)。
@@ -154,6 +269,10 @@ src/app/
   layout/      header、mobile drawer、搜尋
   product-*, tea-finder/, checkout/, order-complete/, my-orders/, ...
 src/styles/    _breakpoints.scss, _tables.scss, _admin-campaign.scss
+mcp/           MCP server (獨立的 package.json / tsconfig，不進 Angular build)
+  src/           index.ts (stdio)、server.ts、api-client.ts (上游白名單)、tools/ (4 個工具)、storefront.ts (共用的前台程式)
+  test/          Vitest (InMemoryTransport + 假的 fetch)
+  scripts/       smoke.mjs (對實際後端跑一次)
 ```
 
 ## 已知限制與下一步
@@ -162,3 +281,5 @@ src/styles/    _breakpoints.scss, _tables.scss, _admin-campaign.scss
 - **Token 儲存**：JWT 存在 `localStorage`，有 XSS 風險；業界較佳做法是 HttpOnly + `SameSite` cookie 搭配短效 access token 與 refresh rotation (需要後端配合)。
 - **測試**：目前只有 `CartStore` 的單元測試；下一步是 Playwright E2E 主流程 (訪客加入購物車 → 套用優惠碼 → 登入合併 → 結帳)。
 - **圖片**：尚未使用 `NgOptimizedImage`、`srcset` 與 WebP / AVIF；商品照片需換成自有素材。
+- **MCP**：目前只有本機 stdio。要讓 claude.ai 等遠端 client 直接連線，下一步是 Streamable HTTP 部署 (驗證 `Origin` / `Host`、
+  每個 client 各自限流：所有請求都從同一台主機出去，會共用後端的 IP 額度)；`track_order` 等個人資料工具需要先有 OAuth 2.1 授權伺服器。
