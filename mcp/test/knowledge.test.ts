@@ -252,6 +252,7 @@ describe('knowledge base content', () => {
     ['faq/faq.component.html', 'storage-shelf-life', '茶葉的保存期限大約是 2 年'],
     ['faq/faq.component.html', 'brewing-temperature', '95-100°C'],
     ['faq/faq.component.html', 'brewing-temperature', '50-60 秒'],
+    ['faq/faq.component.html', 'brewing-temperature', '85-90°C'],
     ['faq/faq.component.html', 'brewing-ratio', '1 : 15'],
     ['faq/faq.component.html', 'brewing-ratio', '1 : 30'],
     ['faq/faq.component.html', 'brewing-ratio', '1 : 50-100'],

@@ -85,6 +85,6 @@ function noMatchHint(links: StorefrontLinks, category: KnowledgeCategory | undef
   const scope = category ? `「${KNOWLEDGE_CATEGORY_LABELS[category]}」分類裡` : '知識庫';
   const retry = category ? '可以不指定 category 再查一次；' : '';
   return `${scope}沒有足夠相關的內容，請不要自行推測政策、檢驗或健康相關的說法。${retry}`
-    + `請使用者參考常見問題 ${links.page('/faq')}，或登入後透過「聯絡我們」${links.page('/contact-us')} 詢問客服。`
+    + `請使用者參考常見問題 ${links.page('/faq')}，或透過「聯絡我們」表單（不用登入）${links.page('/contact-us')} 詢問客服。`
     + '茶款、價格、庫存與沖泡參數請改用 search_teas、get_brewing_guide、preview_bundle_pricing。';
 }
