@@ -66,6 +66,11 @@ export class StorefrontLinks {
     return `${this.origin}/product/${encodeURIComponent(id)}`;
   }
 
+  /** 站內頁面 (知識庫的 referenceUrl，例如 /faq、/brand-story；/contact-us 與 /my-orders 需要登入)。 */
+  page(path: `/${string}`): string {
+    return `${this.origin}${path}`;
+  }
+
   /** 找茶測驗的結果頁，與 TeaFinderComponent 寫進網址的參數相同 (?time=&body=&aroma=&brew=)。 */
   teaFinder(answers: QuizAnswers): string {
     return this.withQuery('/tea-finder', [

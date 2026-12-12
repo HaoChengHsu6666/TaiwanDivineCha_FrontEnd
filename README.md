@@ -77,10 +77,10 @@ AppModule (eager, initial bundle 955 kB)
 - 完成時震動並以 Web Audio 播放提示音 (`AudioContext` 在使用者點擊開始時建立，符合瀏覽器 autoplay 規則)，`aria-live` 朗讀狀態。
 - 水量 → 茶葉公克換算 (0.5 g 為單位)、第 1–3 泡切換。
 
-## MCP server：讓 Claude 查茶、推薦、試算價格
+## MCP server：讓 Claude 查茶、推薦、試算價格、回答購物須知
 
 `mcp/` 是一個獨立的 [Model Context Protocol](https://modelcontextprotocol.io) server (stdio)。在 Claude Desktop 或 Claude Code
-裡接上它，Claude 就能用自然語言查茶、找茶、問沖泡方式、試算組合價格。它有自己的 `package.json` / `tsconfig.json`，
+裡接上它，Claude 就能用自然語言查茶、找茶、問沖泡方式、試算組合價格，也能依內建的知識庫回答保存、食安、付款、退換貨與品牌問題。它有自己的 `package.json` / `tsconfig.json`，
 Angular build 完全碰不到它 (初始 bundle 仍是 955.15 kB)；後端 Spring Boot 一行都沒改。
 
 ```
@@ -88,8 +88,9 @@ Claude Desktop / Claude Code (MCP client)
         | stdio
         v
 mcp/  (Node 22, @modelcontextprotocol/server 2.x)
-  |- 4 個唯讀工具 (zod 輸入驗證、outputSchema + structuredContent、readOnlyHint)
+  |- 5 個唯讀工具 (zod 輸入驗證、outputSchema + structuredContent、readOnlyHint)
   |- import ../src/app/tea-finder/tea-match.ts、core/models/*  (與官網同一份程式)
+  |- knowledge/：繁中知識庫 + BM25F 檢索 (search_tea_knowledge，離線、不呼叫後端)
   `- TeaApiClient：上游白名單、5 秒逾時、商品目錄快取 60 秒、不帶任何 token
         | HTTPS
         v
@@ -102,6 +103,7 @@ Spring Boot (不改)   GET /api/products · GET /api/products/{id} · POST /api/
 | `recommend_tea` | 時段 / 口感 / 香氣 (最多 3 個) / 熱冷泡 → 前三名與理由，附官網 `/tea-finder?…` 分享連結 | 同上 + 前台的 `rankTeas()` |
 | `get_brewing_guide` | 熱泡 / 冷泡建議；給 `waterMl` 時依茶水比例換算克數 (`scaleTeaGrams`) | `GET /api/products/{id}` |
 | `preview_bundle_pricing` | SKU → 規格 id，交給後端試算：小計、促銷、`promotionHint`、`couponError`、應付金額 (標明只是試算) | `POST /api/cart/preview` |
+| `search_tea_knowledge` | 保存與沖泡、農藥檢驗與有機驗證、配送 / 付款期限 / 退換貨、飲茶時段與體質、品牌與製茶工藝：回傳最相關的 1–5 段 (含 `highlights`、`source`、官網 `referenceUrl`)；查不到就回空陣列 + 轉介提示 | 無 (知識庫打包在 `dist/index.js`) |
 
 **設計重點**
 
@@ -117,6 +119,32 @@ Spring Boot (不改)   GET /api/products · GET /api/products/{id} · POST /api/
 - **刻意不做 `track_order`**：訂單只給本人看，要在 MCP 查訂單得走 OAuth 2.1 (MCP server 當 resource server、token 綁定 audience)；
   把使用者的 JWT 交給 MCP 轉送是規格禁止的 token passthrough，「訂單編號 + 電話」又有 BOLA 與列舉風險，所以留到有授權伺服器之後。
 
+### `search_tea_knowledge`：結構化工具之外的知識檢索 (RAG 式)
+
+前四個工具是結構化查詢 (參數 → API → JSON)；購物須知與茶知識是非結構化的文字，所以第五個工具改用檢索：
+把問題對到知識庫的段落，Claude 只根據回傳的段落回答 (grounded Q&A)。不需要 API key、向量資料庫或 ML 模型，
+知識庫與檢索器都打包在 `dist/index.js` 裡 (30 段，查詢約 1 ms)，後端一行都沒改。
+
+- **知識庫** (`mcp/src/knowledge/tea-knowledge.ts`)：5 類 30 段 (保存與沖泡 9、食安與檢驗 4、物流付款與退換貨 7、體質與飲茶 4、品牌與工藝 6)，
+  每段有 `id`、`category`、`title`、`content`、`keywords`、`referenceUrl`、`source`。
+  - 內容與官網一致：數字照抄 `/faq`，品牌、五代傳承與產區照抄首頁與 `/brand-story`，門市連鎖、取貨天數、咖啡因等級直接 import 前台常數。
+    測試會讀這三頁的 HTML 比對 25 個關鍵事實，官網改了而知識庫沒跟上，CI 就會失敗。
+  - `source` 標明依據 (官網常見問題、消保法規、品牌標準規範說明、一般飲茶建議…)，Claude 回答時照實說明；飲茶建議一律附「不是醫療建議」，也寫明茶葉是一般食品、不具療效。
+  - 退換貨依《消費者保護法》第 19 條與《通訊交易解除權合理例外情事適用準則》說明七天解除權 (茶葉不屬於「易於腐敗、保存期限較短」的例外)；
+    到貨天數官網沒有承諾，知識庫也照實說沒有，不編一個數字出來。
+- **檢索** (`text.ts`、`synonyms.ts`、`retriever.ts`，零依賴)：
+  1. **正規化**：NFKC (全形轉半形)、小寫、195 組簡轉繁與異體字。簡體提問 (「茶叶开封后能放多久」) 與繁體的排序、分數完全相同。
+  2. **斷詞**：中文不用字典，取 2 字滑動視窗的雙字詞 (bigram) 加單字詞，另有英數詞 (`sgs`、`atm`、`7-eleven`) 與「數字 + 單位」(`7天`、`2年`)；
+     去掉語助詞、疑問詞與客套話 (「請問」「可以」「是哪」…)。
+  3. **領域同義詞擴充**：「失眠 / 晚上」→ 咖啡因、睡前；「農藥 / 有毒」→ SGS、檢驗；「退錢 / 不喜歡」→ 鑑賞期、解除權；
+     「過期 / 放多久」→ 保存期限、防潮… 加入的詞權重 0.6，列在輸出的 `expandedTerms`。
+  4. **BM25F 計分**：標題 ×3、關鍵字 ×2.5、內文 ×1，各欄位分開做長度正規化；雙字詞與英數詞是主要訊號，單字詞權重 0.2，只用來微調排序。
+  5. **門檻**：只有雙字詞與英數詞的分數達標才算相關 (以知識庫內外的問題校準)，再去掉低於第一名 35% 的段落。
+     一段都不相關就回傳空的 `matches` 與 `hint` (常見問題、登入後的聯絡我們)，工具說明也要求 Claude 不要自行推測政策、檢驗或健康說法。
+  - 每段結果附 `matchedTerms` (命中的片語) 與 `highlights` (原文中最相關的 1–2 句)，可以看出為什麼排在這裡。
+- **為什麼不用向量檢索**：知識庫只有幾十段、全是繁中、用詞固定，BM25 + 雙字詞 + 領域同義詞已經夠準，
+  而且可解釋、可決定性地測試、零依賴。內容變多或問法變雜時，再加上 embedding 做混合檢索 (BM25 + 向量，RRF 合併)。
+
 ### 安裝與設定
 
 需要 Node.js 22.12 以上。
@@ -125,7 +153,7 @@ Spring Boot (不改)   GET /api/products · GET /api/products/{id} · POST /api/
 cd mcp
 npm ci
 npm run build        # → mcp/dist/index.js (esbuild 打包，前台共用的程式一起包進去)
-npm run smoke        # 對後端實際跑一次四個工具 (也能喚醒 Render 免費方案閒置的後端)
+npm run smoke        # 對後端實際跑一次五個工具 (也能喚醒 Render 免費方案閒置的後端)
 ```
 
 **Claude Code**
@@ -159,7 +187,7 @@ macOS 在 `~/Library/Application Support/Claude/`)，存檔後重新啟動 Claud
 | `TEA_STOREFRONT_URL` | `https://taiwan-divine-cha.vercel.app` | 回傳的商品頁、找茶結果、商品列表連結用的前台網址 |
 | `TEA_API_TIMEOUT_MS` | `5000` | 每次呼叫後端的逾時 (1000–60000 毫秒) |
 
-### 面試現場 demo (4 步)
+### 面試現場 demo (5 步)
 
 demo 前先跑一次 `npm run smoke`：確認後端醒著 (Render 免費方案閒置後第一次請求可能超過 5 秒)，也先看到目前的促銷與金額。
 
@@ -173,21 +201,33 @@ demo 前先跑一次 `npm run smoke`：確認後端醒著 (Render 免費方案�
    接著問「再加一包碧螺春 150g 呢？」→ 1,375 − 200 = 1,175，TEA100 成立 −100，應付 NT$1,075。
    重點：規則與順序只存在後端，Claude 只是轉述。線上的促銷由後台設定，實際數字以 smoke 的輸出為準。
 4. **邊界**：「幫我下單。」→ 沒有任何會寫入的工具，Claude 只能給官網連結請使用者自己結帳。這是刻意的設計，不是缺功能。
+5. **知識問答 (RAG 式)**：依序問三個問題，每個都會呼叫 `search_tea_knowledge`：
+   - 「茶葉開封後可以放多久？」→ 回傳「茶葉的保存期限大約是 2 年…拆封後建議盡早喝完」，來源「官網常見問題」，附 `/faq` 連結。
+   - 「我晚上喝茶會睡不著怎麼辦？」→ `expandedTerms` 顯示同義詞擴充 (咖啡因、睡前)，回傳依咖啡因等級挑茶、冷泡咖啡因較少，
+     來源標明「一般飲茶建議 (非醫療建議)」；可以接著用 `recommend_tea` (time=evening) 推薦實際茶款。
+   - 「拆封了還能退貨嗎？」→ 回傳消保法第 19 條的七天解除權、茶葉不屬於合理例外、為檢查而拆封不影響退貨，附「聯絡我們」連結。
+   接著問「可以開發票打統編嗎？」→ 知識庫沒有這段，`matches` 是空的，Claude 照 `hint` 說查不到並轉介客服，而不是編一個政策。
+   重點：價格、庫存這類結構化資料走 API，政策與茶知識走檢索，兩者都附官網連結，Claude 只轉述、不臆測。
 
 ### 測試
 
 ```bash
 cd mcp
 npm run typecheck    # tsc (TypeScript 7)，連同共用的前台檔案一起檢查
-npm test             # Vitest：51 個測試
+npm test             # Vitest：146 個測試
 ```
 
 - 工具測試透過 SDK 的 `InMemoryTransport` 走真正的 MCP 協定 (`listTools` / `callTool`)，所以輸入 schema 的拒絕與 `outputSchema` 的驗證都有涵蓋；
   後端是假的 `fetch`，會記錄每次呼叫的方法、路徑、標頭與內容。
-- 涵蓋：四個工具、SKU 解析 (不分大小寫、未知 SKU 不送試算)、不合法的商品代碼 (`../admin/users` 等) 在送出前就被擋、
+- 涵蓋：五個工具、SKU 解析 (不分大小寫、未知 SKU 不送試算)、不合法的商品代碼 (`../admin/users` 等) 在送出前就被擋、
   「先折促銷再檢查優惠碼門檻」的情境、後端 429 / ProblemDetail 訊息轉述、逾時、60 秒快取與失敗不快取、沒有 `Authorization` 標頭、設定檔驗證。
 - Mutation check：故意改成「MCP 自己算應付金額」、「帶上 bearer token」、「放寬商品路徑白名單」、「推薦前 4 名」、「關掉快取」、
   「回傳庫存數字」，6 種改法都有測試失敗。
+- 知識檢索 (`test/knowledge.test.ts`)：26 個問題的排序、簡體與全形輸入、同義詞擴充 (`可以退錢嗎` 只靠同義詞找得到)、
+  標題 / 關鍵字加權 (自訂的小語料)、分類篩選、`limit` 上限、11 個知識庫外的問題回傳空陣列、highlights 取自原文，
+  以及知識庫與官網 `/faq`、首頁、`/brand-story` 的 25 個關鍵事實一致、`referenceUrl` 都是 Angular 真正有的路由。
+  另做 18 種 mutation (關掉同義詞、標題不加權、拿掉門檻、忽略分類、不做簡轉繁 / NFKC、不切雙字詞、知識庫改一個 FAQ 數字、連結不加官網網址…)，
+  每一種都有測試失敗。
 
 ## 效能與 bundle 預算
 
@@ -270,7 +310,7 @@ src/app/
   product-*, tea-finder/, checkout/, order-complete/, my-orders/, ...
 src/styles/    _breakpoints.scss, _tables.scss, _admin-campaign.scss
 mcp/           MCP server (獨立的 package.json / tsconfig，不進 Angular build)
-  src/           index.ts (stdio)、server.ts、api-client.ts (上游白名單)、tools/ (4 個工具)、storefront.ts (共用的前台程式)
+  src/           index.ts (stdio)、server.ts、api-client.ts (上游白名單)、tools/ (5 個工具)、knowledge/ (知識庫 + 檢索)、storefront.ts (共用的前台程式)
   test/          Vitest (InMemoryTransport + 假的 fetch)
   scripts/       smoke.mjs (對實際後端跑一次)
 ```
@@ -281,5 +321,7 @@ mcp/           MCP server (獨立的 package.json / tsconfig，不進 Angular bu
 - **Token 儲存**：JWT 存在 `localStorage`，有 XSS 風險；業界較佳做法是 HttpOnly + `SameSite` cookie 搭配短效 access token 與 refresh rotation (需要後端配合)。
 - **測試**：目前只有 `CartStore` 的單元測試；下一步是 Playwright E2E 主流程 (訪客加入購物車 → 套用優惠碼 → 登入合併 → 結帳)。
 - **圖片**：尚未使用 `NgOptimizedImage`、`srcset` 與 WebP / AVIF；商品照片需換成自有素材。
+- **MCP 知識庫**：段落是手寫的靜態內容，官網文案改了要同步改 `mcp/src/knowledge/tea-knowledge.ts` (測試會比對關鍵數字)。
+  「每批送第三方 (如 SGS) 檢驗農藥殘留」是品牌標準規範說明，官網上沒有對應頁面，正式營運前需確認實際作法並備妥報告。
 - **MCP**：目前只有本機 stdio。要讓 claude.ai 等遠端 client 直接連線，下一步是 Streamable HTTP 部署 (驗證 `Origin` / `Host`、
   每個 client 各自限流：所有請求都從同一台主機出去，會共用後端的 IP 額度)；`track_order` 等個人資料工具需要先有 OAuth 2.1 授權伺服器。

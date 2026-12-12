@@ -32,11 +32,12 @@ function structured(result: { structuredContent?: unknown }): any {
 }
 
 describe('tool registry', () => {
-  it('exposes exactly the four read-only tools, each with an output schema', async () => {
+  it('exposes exactly the five read-only tools, each with an output schema', async () => {
     const { client } = await open();
     const { tools } = await client.listTools();
 
-    expect(tools.map(t => t.name).sort()).toEqual(['get_brewing_guide', 'preview_bundle_pricing', 'recommend_tea', 'search_teas']);
+    expect(tools.map(t => t.name).sort())
+      .toEqual(['get_brewing_guide', 'preview_bundle_pricing', 'recommend_tea', 'search_tea_knowledge', 'search_teas']);
     for (const tool of tools) {
       expect(tool.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false, openWorldHint: false });
       expect(tool.outputSchema).toBeDefined();

@@ -1,4 +1,4 @@
-// 對真正的後端跑一次四個工具，走 stdio，和 Claude Desktop / Claude Code 啟動的方式相同。
+// 對真正的後端跑一次五個工具，走 stdio，和 Claude Desktop / Claude Code 啟動的方式相同 (search_tea_knowledge 不呼叫後端)。
 // 用法：npm run build && npm run smoke   (本機後端：TEA_API_BASE_URL=http://localhost:8080)
 // 面試 demo 前跑一次，也能順便喚醒 Render 免費方案閒置的後端。
 import { Client } from '@modelcontextprotocol/client';
@@ -55,6 +55,13 @@ try {
   if (skus.has(DEMO_EXTRA)) {
     const more = [...items, { sku: DEMO_EXTRA, quantity: 1 }];
     console.log(`  + ${DEMO_EXTRA}:\n  ${describeQuote(await call('preview_bundle_pricing', { items: more, couponCode: 'TEA100' }))}`);
+  }
+
+  for (const query of ['茶葉開封後可以放多久？', '晚上失眠可以喝什麼茶', '拆封後還能退貨嗎', '可以開發票打統編嗎？']) {
+    const kb = await call('search_tea_knowledge', { query });
+    const top = kb.matches.map(m => `${m.title} (${m.score}, ${m.source})`).join('、') || `無 → ${kb.hint}`;
+    const expanded = kb.expandedTerms.length ? ` [+${kb.expandedTerms.join(',')}]` : '';
+    console.log(`search_tea_knowledge 「${query}」${expanded}: ${top}${kb.matches[0] ? `\n  ${kb.matches[0].highlights[0]}\n  ${kb.matches[0].referenceUrl}` : ''}`);
   }
 } finally {
   await client.close();

@@ -25,6 +25,7 @@ export {
   type ProductVariant,
 } from '../../src/app/core/models/product.model';
 export {
+  CAFFEINE_LEVELS,
   CAFFEINE_LEVEL_LABELS,
   FLAVOR_TAGS,
   FLAVOR_TAG_LABELS,
@@ -36,3 +37,6 @@ export {
   type HotBrew,
   type TeaProfile,
 } from '../../src/app/core/models/tea-profile.model';
+// 知識庫的配送與取貨說明直接引用前台常數，官網改了門市連鎖或取貨天數，知識庫跟著變
+export { STORE_CHAINS, STORE_CHAIN_LABELS } from '../../src/app/core/models/store.model';
+export { PICKUP_PAYMENT_DAYS } from '../../src/app/core/constants/shop-payment';

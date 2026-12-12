@@ -9,7 +9,7 @@ export interface ToolDeps {
 }
 
 /**
- * 四個工具都只讀公開資料、不改變任何狀態。這些 annotations 只是給 client 的提示 (例如可免確認執行)，
+ * 五個工具都只讀公開資料或內建的知識庫、不改變任何狀態。這些 annotations 只是給 client 的提示 (例如可免確認執行)，
  * 不是安全邊界；真正的邊界是 TeaApiClient 的上游白名單與「不持有 token」。
  */
 export const READ_ONLY = {
