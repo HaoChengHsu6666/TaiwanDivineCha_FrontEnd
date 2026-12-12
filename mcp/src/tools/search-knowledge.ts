@@ -32,7 +32,7 @@ const matchSchema = z.object({
   highlights: z.array(z.string()).describe('這段裡與問題最相關的句子 (原文)'),
   matchedTerms: z.array(z.string()).describe('命中的詞 (含同義詞擴充)'),
   score: z.number().describe('BM25F 相關度，只用來排序，不同查詢之間不可比較'),
-  source: z.string().describe('內容依據：官網原文、法規、品牌標準規範說明或一般知識'),
+  source: z.string().describe('內容依據：官網原文、法規或一般知識'),
   referenceUrl: z.string().describe('官網上的相關頁面'),
 });
 
@@ -48,10 +48,10 @@ const outputSchema = z.object({
 export function registerSearchKnowledge(server: McpServer, { links, log }: ToolDeps): void {
   server.registerTool('search_tea_knowledge', {
     title: '茶知識與購物須知',
-    description: '查詢好神茶廠的知識庫 (繁體中文、離線檢索，不呼叫後端)：茶葉保存與沖泡、農藥檢驗與有機驗證、配送與付款期限、'
+    description: '查詢好神茶廠的知識庫 (繁體中文、離線檢索，不呼叫後端)：茶葉保存與沖泡、有機驗證與產地、配送與付款期限、'
       + '取消與退貨 (七天解除權)、依時段與體質的飲茶建議、品牌故事與製茶工藝。'
       + '回答這類問題時只根據 matches 的 content 與 highlights，並附上 referenceUrl；'
-      + 'source 為「品牌標準規範說明」或「一般飲茶建議」時請照實說明。'
+      + 'source 為「一般飲茶建議」時請照實說明。知識庫沒有農藥檢驗報告等檢驗資料，不要替品牌宣稱做過任何檢驗。'
       + 'matches 為空表示知識庫沒有相關資料：照 hint 轉介，不要自行推測政策、檢驗或健康說法。'
       + '個別茶款、價格、庫存與沖泡參數請改用 search_teas、get_brewing_guide、preview_bundle_pricing。',
     inputSchema,
