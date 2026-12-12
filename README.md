@@ -103,7 +103,7 @@ Spring Boot (不改)   GET /api/products · GET /api/products/{id} · POST /api/
 | `recommend_tea` | 時段 / 口感 / 香氣 (最多 3 個) / 熱冷泡 → 前三名與理由，附官網 `/tea-finder?…` 分享連結 | 同上 + 前台的 `rankTeas()` |
 | `get_brewing_guide` | 熱泡 / 冷泡建議；給 `waterMl` 時依茶水比例換算克數 (`scaleTeaGrams`) | `GET /api/products/{id}` |
 | `preview_bundle_pricing` | SKU → 規格 id，交給後端試算：小計、促銷、`promotionHint`、`couponError`、應付金額 (標明只是試算) | `POST /api/cart/preview` |
-| `search_tea_knowledge` | 保存與沖泡、農藥檢驗與有機驗證、配送 / 付款期限 / 退換貨、飲茶時段與體質、品牌與製茶工藝：回傳最相關的 1–5 段 (含 `highlights`、`source`、官網 `referenceUrl`)；查不到就回空陣列 + 轉介提示 | 無 (知識庫打包在 `dist/index.js`) |
+| `search_tea_knowledge` | 保存與沖泡、有機驗證與產地、配送 / 付款期限 / 退換貨、飲茶時段與體質、品牌與製茶工藝：回傳最相關的 1–5 段 (含 `highlights`、`source`、官網 `referenceUrl`)；查不到就回空陣列 + 轉介提示 | 無 (知識庫打包在 `dist/index.js`) |
 
 **設計重點**
 
@@ -123,20 +123,20 @@ Spring Boot (不改)   GET /api/products · GET /api/products/{id} · POST /api/
 
 前四個工具是結構化查詢 (參數 → API → JSON)；購物須知與茶知識是非結構化的文字，所以第五個工具改用檢索：
 把問題對到知識庫的段落，Claude 只根據回傳的段落回答 (grounded Q&A)。不需要 API key、向量資料庫或 ML 模型，
-知識庫與檢索器都打包在 `dist/index.js` 裡 (30 段，查詢約 1 ms)，後端一行都沒改。
+知識庫與檢索器都打包在 `dist/index.js` 裡 (29 段，查詢約 1 ms)，後端一行都沒改。
 
-- **知識庫** (`mcp/src/knowledge/tea-knowledge.ts`)：5 類 30 段 (保存與沖泡 9、食安與檢驗 4、物流付款與退換貨 7、體質與飲茶 4、品牌與工藝 6)，
+- **知識庫** (`mcp/src/knowledge/tea-knowledge.ts`)：5 類 29 段 (保存與沖泡 9、食安與品質 3、物流付款與退換貨 7、體質與飲茶 4、品牌與工藝 6)，
   每段有 `id`、`category`、`title`、`content`、`keywords`、`referenceUrl`、`source`。
-  - 內容與官網一致：數字照抄 `/faq`，品牌、五代傳承與產區照抄首頁與 `/brand-story`，門市連鎖、取貨天數、咖啡因等級直接 import 前台常數。
-    測試會讀這三頁的 HTML 比對 26 個關鍵事實，官網改了而知識庫沒跟上，CI 就會失敗。
-  - `source` 標明依據 (官網常見問題、消保法規、品牌標準規範說明、一般飲茶建議…)，Claude 回答時照實說明；飲茶建議一律附「不是醫療建議」，也寫明茶葉是一般食品、不具療效。
+  - 內容與官網一致：數字照抄 `/faq`，品牌 (五代製茶家族、2023 年創立 Teavine) 與產區照抄首頁與 `/brand-story`，門市連鎖、取貨天數、咖啡因等級直接 import 前台常數。
+    測試會讀這三頁的 HTML 比對 27 個關鍵事實，官網改了而知識庫沒跟上，CI 就會失敗。
+  - `source` 標明依據 (官網常見問題、消保法規、一般飲茶建議…)，Claude 回答時照實說明；飲茶建議一律附「不是醫療建議」，也寫明茶葉是一般食品、不具療效。
   - 退換貨依《消費者保護法》第 19 條與《通訊交易解除權合理例外情事適用準則》說明七天解除權 (茶葉不屬於「易於腐敗、保存期限較短」的例外)；
     到貨天數官網沒有承諾，知識庫也照實說沒有，不編一個數字出來。
 - **檢索** (`text.ts`、`synonyms.ts`、`retriever.ts`，零依賴)：
   1. **正規化**：NFKC (全形轉半形)、小寫、195 組簡轉繁與異體字。簡體提問 (「茶叶开封后能放多久」) 與繁體的排序、分數完全相同。
   2. **斷詞**：中文不用字典，取 2 字滑動視窗的雙字詞 (bigram) 加單字詞，另有英數詞 (`sgs`、`atm`、`7-eleven`) 與「數字 + 單位」(`7天`、`2年`)；
      去掉語助詞、疑問詞與客套話 (「請問」「可以」「是哪」…)。
-  3. **領域同義詞擴充**：「失眠 / 晚上」→ 咖啡因、睡前；「農藥 / 有毒」→ SGS、檢驗；「退錢 / 不喜歡」→ 鑑賞期、解除權；
+  3. **領域同義詞擴充**：「失眠 / 晚上」→ 咖啡因、睡前；「退錢 / 不喜歡」→ 鑑賞期、解除權；
      「過期 / 放多久」→ 保存期限、防潮… 加入的詞權重 0.6，列在輸出的 `expandedTerms`。
   4. **BM25F 計分**：標題 ×3、關鍵字 ×2.5、內文 ×1，各欄位分開做長度正規化；雙字詞與英數詞是主要訊號，單字詞權重 0.2，只用來微調排序。
   5. **門檻**：只有雙字詞與英數詞的分數達標才算相關 (以知識庫內外的問題校準)，再去掉低於第一名 35% 的段落。
@@ -223,9 +223,9 @@ npm test             # Vitest：147 個測試
   「先折促銷再檢查優惠碼門檻」的情境、後端 429 / ProblemDetail 訊息轉述、逾時、60 秒快取與失敗不快取、沒有 `Authorization` 標頭、設定檔驗證。
 - Mutation check：故意改成「MCP 自己算應付金額」、「帶上 bearer token」、「放寬商品路徑白名單」、「推薦前 4 名」、「關掉快取」、
   「回傳庫存數字」，6 種改法都有測試失敗。
-- 知識檢索 (`test/knowledge.test.ts`)：26 個問題的排序、簡體與全形輸入、同義詞擴充 (`可以退錢嗎` 只靠同義詞找得到)、
+- 知識檢索 (`test/knowledge.test.ts`)：25 個問題的排序、農藥檢驗問題查無結果 (知識庫不替品牌宣稱檢驗)、簡體與全形輸入、同義詞擴充 (`可以退錢嗎` 只靠同義詞找得到)、
   標題 / 關鍵字加權 (自訂的小語料)、分類篩選、`limit` 上限、11 個知識庫外的問題回傳空陣列、highlights 取自原文，
-  以及知識庫與官網 `/faq`、首頁、`/brand-story` 的 26 個關鍵事實一致、`referenceUrl` 都是 Angular 真正有的路由。
+  以及知識庫與官網 `/faq`、首頁、`/brand-story` 的 27 個關鍵事實一致、`referenceUrl` 都是 Angular 真正有的路由。
   另做 18 種 mutation (關掉同義詞、標題不加權、拿掉門檻、忽略分類、不做簡轉繁 / NFKC、不切雙字詞、知識庫改一個 FAQ 數字、連結不加官網網址…)，
   每一種都有測試失敗。
 
@@ -236,7 +236,7 @@ npm test             # Vitest：147 個測試
 | | 初始 bundle |
 |---|---|
 | 商品列表 / 詳細 / 購物車還在 `AppModule` 時 | 994.77 kB |
-| 改成 standalone lazy routes 之後 (目前) | **955.19 kB** (傳輸約 210 kB) |
+| 改成 standalone lazy routes 之後 (目前) | **955.22 kB** (傳輸約 210 kB) |
 
 做法：
 
@@ -322,6 +322,6 @@ mcp/           MCP server (獨立的 package.json / tsconfig，不進 Angular bu
 - **測試**：目前只有 `CartStore` 的單元測試；下一步是 Playwright E2E 主流程 (訪客加入購物車 → 套用優惠碼 → 登入合併 → 結帳)。
 - **圖片**：尚未使用 `NgOptimizedImage`、`srcset` 與 WebP / AVIF；商品照片需換成自有素材。
 - **MCP 知識庫**：段落是手寫的靜態內容，官網文案改了要同步改 `mcp/src/knowledge/tea-knowledge.ts` (測試會比對關鍵數字)。
-  「每批送第三方 (如 SGS) 檢驗農藥殘留」是品牌標準規範說明，官網上沒有對應頁面，正式營運前需確認實際作法並備妥報告。
+  官網沒有寫、品牌也沒有實際在做的事 (例如逐批送驗農藥) 不寫進知識庫；問到時查無結果，照提示轉介客服。
 - **MCP**：目前只有本機 stdio。要讓 claude.ai 等遠端 client 直接連線，下一步是 Streamable HTTP 部署 (驗證 `Origin` / `Host`、
   每個 client 各自限流：所有請求都從同一台主機出去，會共用後端的 IP 額度)；`track_order` 等個人資料工具需要先有 OAuth 2.1 授權伺服器。

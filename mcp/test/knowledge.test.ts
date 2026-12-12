@@ -56,7 +56,6 @@ describe('retrieval ranking', () => {
     ['熱泡可以回沖幾次', 'brewing-reinfusion'],
     ['一次要放幾克茶葉', 'brewing-ratio'],
     ['冷泡跟熱泡差在哪', 'brewing-hot-vs-cold'],
-    ['有沒有做農藥檢驗', 'safety-pesticide-testing'],
     ['金萱的奶香是加香精嗎', 'safety-no-additives'],
     ['ATM 轉帳要在幾天內付款', 'order-atm-payment'],
     ['超商取貨可以選哪些超商', 'order-delivery-options'],
@@ -90,13 +89,13 @@ describe('retrieval ranking', () => {
     expect(simplified.normalizedQuery).toBe('茶葉開封後能放多久');
     expect(simplified.hits.map(h => [h.entry.id, h.score])).toEqual(traditional.hits.map(h => [h.entry.id, h.score]));
 
-    expect(ids(retriever, '农药残留有检验报告吗')[0]).toBe('safety-pesticide-testing');
+    expect(ids(retriever, '有机认证有证书吗')[0]).toBe('safety-organic');
     expect(ids(retriever, 'ＡＴＭ转账期限')[0]).toBe('order-atm-payment');
   });
 
   it('returns readable matched phrases and highlight sentences taken from the content', () => {
-    const [pesticide] = retriever.search('农药残留有检验报告吗').hits;
-    expect(pesticide!.matchedTerms).toEqual(['農藥殘留', '檢驗報告', 'sgs']);
+    const [organic] = retriever.search('有机认证有证书吗').hits;
+    expect(organic!.matchedTerms).toEqual(['有機認證', '證書', '有機驗證', '有機標章']);
 
     const [coldBrew] = retriever.search('冷泡茶隔夜還能喝嗎').hits;
     expect(coldBrew!.highlights.length).toBeGreaterThan(0);
@@ -151,12 +150,10 @@ describe('domain synonym expansion', () => {
     expect(result.hits[0]!.matchedTerms).toContain('咖啡因');
 
     expect(retriever.search('茶葉過期了還能喝嗎').expandedTerms).toEqual(expect.arrayContaining(['保存期限', '防潮']));
-    expect(retriever.search('有毒嗎').expandedTerms).toEqual(expect.arrayContaining(['sgs', '檢驗']));
   });
 
   it.each([
     ['可以退錢嗎', 'order-return-7day'],
-    ['會不會有毒', 'safety-pesticide-testing'],
     ['小七可以拿嗎', 'order-delivery-options'],
   ])('finds %s only through the synonyms (→ %s)', (query, expected) => {
     expect(ids(retriever, query)[0]).toBe(expected);
@@ -262,7 +259,7 @@ describe('knowledge base content', () => {
     ['faq/faq.component.html', 'brewing-reinfusion', '12 小時'],
     ['faq/faq.component.html', 'cold-brew-storage', '24 小時'],
     // 首頁 (/)
-    ['home/home.component.html', 'brand-heritage', '二百多年'],
+    ['home/home.component.html', 'brand-heritage', '五代製茶家族，2023 年創立 Teavine 品牌'],
     ['home/home.component.html', 'brand-heritage', '五代'],
     ['home/home.component.html', 'brand-heritage', '53年'],
     ['home/home.component.html', 'safety-organic', '國家有機茶葉認證'],
@@ -271,7 +268,8 @@ describe('knowledge base content', () => {
     ['home/home.component.html', 'brand-regions', '105K原始森林茶區'],
     ['home/home.component.html', 'brand-regions', '雪山龍膽旁茶區'],
     // 品牌故事 (/brand-story)
-    ['brand-story/brand-story.component.html', 'brand-heritage', '2023'],
+    ['brand-story/brand-story.component.html', 'brand-heritage', '五代製茶家族'],
+    ['brand-story/brand-story.component.html', 'brand-heritage', '2023 年創立 Teavine 品牌'],
     ['brand-story/brand-story.component.html', 'brand-heritage', 'Teavine'],
     ['brand-story/brand-story.component.html', 'safety-no-additives', '100%無添加'],
     ['brand-story/brand-story.component.html', 'brand-values', '#全世界交個朋友吧'],
@@ -296,10 +294,18 @@ describe('knowledge base content', () => {
     }
   });
 
-  it('labels brand standards and wellness advice for what they are', () => {
-    const pesticide = byId('safety-pesticide-testing');
-    expect(pesticide.source).toBe('BRAND_STANDARD');
-    expect(pesticide.content).toContain('品牌標準規範說明');
+  it('makes no testing claim the brand cannot back (no SGS / per-batch pesticide testing)', () => {
+    for (const e of TEA_KNOWLEDGE) {
+      expect(e.content, e.id).not.toMatch(/sgs|送驗|檢驗報告|農藥殘留/i);
+      expect(e.keywords.join(), e.id).not.toMatch(/sgs|送驗|檢驗報告/i);
+    }
+    // 問到農藥檢驗時查不到，工具會回空陣列並轉介，而不是拿別段湊答案
+    for (const query of ['有沒有做農藥檢驗', '农药残留有检验报告吗', '有 SGS 報告嗎']) {
+      expect(retriever.search(query).hits, query).toEqual([]);
+    }
+  });
+
+  it('labels wellness advice for what it is', () => {
 
     const wellness = TEA_KNOWLEDGE.filter(e => e.category === 'WELLNESS_GUIDE');
     for (const e of wellness) {

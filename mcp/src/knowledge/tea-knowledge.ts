@@ -17,7 +17,7 @@ import {
 
 export const KNOWLEDGE_CATEGORY_LABELS = {
   STORAGE_BREWING: '保存與沖泡指南',
-  QUALITY_SAFETY: '食安與農藥檢驗',
+  QUALITY_SAFETY: '食安與品質',
   ORDER_POLICY: '物流、付款與退換貨',
   WELLNESS_GUIDE: '體質與飲茶建議',
   BRAND_CRAFT: '品牌工藝與製茶流程',
@@ -26,13 +26,15 @@ export const KNOWLEDGE_CATEGORY_LABELS = {
 export type KnowledgeCategory = keyof typeof KNOWLEDGE_CATEGORY_LABELS;
 export const KNOWLEDGE_CATEGORIES = Object.keys(KNOWLEDGE_CATEGORY_LABELS) as [KnowledgeCategory, ...KnowledgeCategory[]];
 
-/** 內容依據：讓模型分辨「官網原文」「法規」「品牌規範」與「一般知識」，回答時可以照實說明。 */
+/**
+ * 內容依據：讓模型分辨「官網原文」「法規」與「一般知識」，回答時可以照實說明。
+ * 官網沒有寫、品牌也沒有實際在做的事 (例如逐批送驗農藥) 不寫進知識庫：查不到就回空陣列並轉介，不替品牌做出宣稱。
+ */
 export const KNOWLEDGE_SOURCES = {
   FAQ: '官網常見問題',
   STOREFRONT: '官網首頁與品牌故事',
   ORDER_FLOW: '官網結帳與訂單流程',
   LAW: '消費者保護法規 (以主管機關解釋為準)',
-  BRAND_STANDARD: '品牌標準規範說明',
   GENERAL: '一般茶葉知識',
   WELLNESS: '一般飲茶建議 (非醫療建議)',
 } as const;
@@ -157,18 +159,7 @@ export const TEA_KNOWLEDGE: readonly KnowledgeEntry[] = [
     source: 'FAQ',
   },
 
-  // ── 食安與農藥檢驗 ─────────────────────────────────────────────
-  {
-    id: 'safety-pesticide-testing',
-    category: 'QUALITY_SAFETY',
-    title: '農藥殘留檢驗（品牌標準規範說明）',
-    content: '以下為好神茶廠的品牌標準規範說明：每一批茶葉上架前，都送交第三方公正檢驗機構（例如 SGS）做農藥殘留檢驗，'
-      + '結果須符合衛生福利部《農藥殘留容許量標準》才會出貨。各批次的檢驗報告沒有放在官網上；'
-      + '需要時可以透過「聯絡我們」表單（不用登入），提供商品名稱與購買日期向客服索取。',
-    keywords: ['農藥', '農藥殘留', '檢驗', '檢驗報告', 'SGS', '食安', '逐批送驗', '第三方檢驗'],
-    referenceUrl: '/contact-us',
-    source: 'BRAND_STANDARD',
-  },
+  // ── 食安與品質 ─────────────────────────────────────────────
   {
     id: 'safety-organic',
     category: 'QUALITY_SAFETY',
@@ -338,9 +329,10 @@ export const TEA_KNOWLEDGE: readonly KnowledgeEntry[] = [
   {
     id: 'brand-heritage',
     category: 'BRAND_CRAFT',
-    title: '品牌故事：五代傳承的好神製茶廠',
-    content: '依官網首頁，好神製茶廠做茶已有二百多年的歷史，傳承至今已有五代；茶葉由從事高山茶製作 53年的老師父嚴格製驗及烘焙，'
-      + '再由茶葉專家評比、精選分級。品牌故事則說，「好神茶 (Teavine)」在 2023 年起步，目標是帶大家重新認識並愛上台灣高山的純粹好茶：'
+    title: '品牌故事：五代製茶家族與 Teavine 品牌',
+    content: '好神製茶廠是五代製茶家族，2023 年創立 Teavine 品牌（中文品牌名「好神茶」，見官網首頁與品牌故事）；'
+      + '茶葉由從事高山茶製作 53年的老師父嚴格製驗及烘焙，再由茶葉專家評比、精選分級。'
+      + 'Teavine 的目標是帶大家重新認識並愛上台灣高山的純粹好茶：'
       + '我們有自己的茶園，集結懂山懂茶的茶農、採茶職人與製茶大師，從第一片嫩葉到你手中的茶湯全程親自把關。',
     keywords: ['品牌故事', '歷史', '五代傳承', '傳承', '老師父', '好神茶', 'Teavine', '創立', '茶園'],
     referenceUrl: '/brand-story',
