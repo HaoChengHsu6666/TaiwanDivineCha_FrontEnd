@@ -54,8 +54,8 @@ const routes: Routes = [
           path: 'personal-center', canActivate: [AuthGuard],
           loadComponent: () => import('./personal-center/personal-center.component').then(m => m.PersonalCenterComponent)
         },
-        { // 聯絡我們
-          path: 'contact-us', canActivate: [AuthGuard],
+        { // 聯絡我們 (訪客也能填；後端 POST /api/contactUs 本來就公開並有限流)
+          path: 'contact-us',
           loadComponent: () => import('./contact-us/contact-us.component').then(m => m.ContactUsComponent)
         },
       ] 

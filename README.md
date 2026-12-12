@@ -81,7 +81,7 @@ AppModule (eager, initial bundle 955 kB)
 
 `mcp/` 是一個獨立的 [Model Context Protocol](https://modelcontextprotocol.io) server (stdio)。在 Claude Desktop 或 Claude Code
 裡接上它，Claude 就能用自然語言查茶、找茶、問沖泡方式、試算組合價格，也能依內建的知識庫回答保存、食安、付款、退換貨與品牌問題。它有自己的 `package.json` / `tsconfig.json`，
-Angular build 完全碰不到它 (初始 bundle 仍是 955.15 kB)；後端 Spring Boot 一行都沒改。
+Angular build 完全碰不到它 (初始 bundle 約 955.2 kB)；後端 Spring Boot 一行都沒改。
 
 ```
 Claude Desktop / Claude Code (MCP client)
@@ -128,7 +128,7 @@ Spring Boot (不改)   GET /api/products · GET /api/products/{id} · POST /api/
 - **知識庫** (`mcp/src/knowledge/tea-knowledge.ts`)：5 類 30 段 (保存與沖泡 9、食安與檢驗 4、物流付款與退換貨 7、體質與飲茶 4、品牌與工藝 6)，
   每段有 `id`、`category`、`title`、`content`、`keywords`、`referenceUrl`、`source`。
   - 內容與官網一致：數字照抄 `/faq`，品牌、五代傳承與產區照抄首頁與 `/brand-story`，門市連鎖、取貨天數、咖啡因等級直接 import 前台常數。
-    測試會讀這三頁的 HTML 比對 25 個關鍵事實，官網改了而知識庫沒跟上，CI 就會失敗。
+    測試會讀這三頁的 HTML 比對 26 個關鍵事實，官網改了而知識庫沒跟上，CI 就會失敗。
   - `source` 標明依據 (官網常見問題、消保法規、品牌標準規範說明、一般飲茶建議…)，Claude 回答時照實說明；飲茶建議一律附「不是醫療建議」，也寫明茶葉是一般食品、不具療效。
   - 退換貨依《消費者保護法》第 19 條與《通訊交易解除權合理例外情事適用準則》說明七天解除權 (茶葉不屬於「易於腐敗、保存期限較短」的例外)；
     到貨天數官網沒有承諾，知識庫也照實說沒有，不編一個數字出來。
@@ -140,7 +140,7 @@ Spring Boot (不改)   GET /api/products · GET /api/products/{id} · POST /api/
      「過期 / 放多久」→ 保存期限、防潮… 加入的詞權重 0.6，列在輸出的 `expandedTerms`。
   4. **BM25F 計分**：標題 ×3、關鍵字 ×2.5、內文 ×1，各欄位分開做長度正規化；雙字詞與英數詞是主要訊號，單字詞權重 0.2，只用來微調排序。
   5. **門檻**：只有雙字詞與英數詞的分數達標才算相關 (以知識庫內外的問題校準)，再去掉低於第一名 35% 的段落。
-     一段都不相關就回傳空的 `matches` 與 `hint` (常見問題、登入後的聯絡我們)，工具說明也要求 Claude 不要自行推測政策、檢驗或健康說法。
+     一段都不相關就回傳空的 `matches` 與 `hint` (常見問題、不用登入的聯絡我們表單)，工具說明也要求 Claude 不要自行推測政策、檢驗或健康說法。
   - 每段結果附 `matchedTerms` (命中的片語) 與 `highlights` (原文中最相關的 1–2 句)，可以看出為什麼排在這裡。
 - **為什麼不用向量檢索**：知識庫只有幾十段、全是繁中、用詞固定，BM25 + 雙字詞 + 領域同義詞已經夠準，
   而且可解釋、可決定性地測試、零依賴。內容變多或問法變雜時，再加上 embedding 做混合檢索 (BM25 + 向量，RRF 合併)。
@@ -214,7 +214,7 @@ demo 前先跑一次 `npm run smoke`：確認後端醒著 (Render 免費方案�
 ```bash
 cd mcp
 npm run typecheck    # tsc (TypeScript 7)，連同共用的前台檔案一起檢查
-npm test             # Vitest：146 個測試
+npm test             # Vitest：147 個測試
 ```
 
 - 工具測試透過 SDK 的 `InMemoryTransport` 走真正的 MCP 協定 (`listTools` / `callTool`)，所以輸入 schema 的拒絕與 `outputSchema` 的驗證都有涵蓋；
@@ -225,7 +225,7 @@ npm test             # Vitest：146 個測試
   「回傳庫存數字」，6 種改法都有測試失敗。
 - 知識檢索 (`test/knowledge.test.ts`)：26 個問題的排序、簡體與全形輸入、同義詞擴充 (`可以退錢嗎` 只靠同義詞找得到)、
   標題 / 關鍵字加權 (自訂的小語料)、分類篩選、`limit` 上限、11 個知識庫外的問題回傳空陣列、highlights 取自原文，
-  以及知識庫與官網 `/faq`、首頁、`/brand-story` 的 25 個關鍵事實一致、`referenceUrl` 都是 Angular 真正有的路由。
+  以及知識庫與官網 `/faq`、首頁、`/brand-story` 的 26 個關鍵事實一致、`referenceUrl` 都是 Angular 真正有的路由。
   另做 18 種 mutation (關掉同義詞、標題不加權、拿掉門檻、忽略分類、不做簡轉繁 / NFKC、不切雙字詞、知識庫改一個 FAQ 數字、連結不加官網網址…)，
   每一種都有測試失敗。
 
@@ -236,7 +236,7 @@ npm test             # Vitest：146 個測試
 | | 初始 bundle |
 |---|---|
 | 商品列表 / 詳細 / 購物車還在 `AppModule` 時 | 994.77 kB |
-| 改成 standalone lazy routes 之後 (目前) | **955.15 kB** (傳輸約 210 kB) |
+| 改成 standalone lazy routes 之後 (目前) | **955.19 kB** (傳輸約 210 kB) |
 
 做法：
 
