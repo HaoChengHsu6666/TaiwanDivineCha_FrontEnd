@@ -154,6 +154,7 @@ cd mcp
 npm ci
 npm run build        # → mcp/dist/index.js (esbuild 打包，前台共用的程式一起包進去)
 npm run smoke        # 對後端實際跑一次五個工具 (也能喚醒 Render 免費方案閒置的後端)
+npm run health-check # 前台合成健康檢查 (見「部署後健康檢查」)
 ```
 
 **Claude Code**
@@ -298,6 +299,31 @@ npm run build       # 正式建置 (environment.prod.ts) → dist/taiwan-divine-
 `vercel.json`：`npm ci` + `npm run build`，輸出 `dist/taiwan-divine-cha/browser`；所有路徑 rewrite 到 `/index.html` (深層連結重新整理不會 404)；
 hashed JS / CSS / 字型 1 年 immutable cache，`index.html` `no-cache`。
 
+### 部署後健康檢查
+
+每次 Vercel / Render 部署後跑一次，約 30 秒。腳本是 `mcp/scripts/health-check.mjs`。
+
+```bash
+cd mcp
+npm run health-check                                  # 正式站 https://taiwan-divine-cha.vercel.app
+npm run health-check -- local                         # 本機 http://localhost:4200 (npm start + 後端 :8080)
+npm run health-check -- https://<preview>.vercel.app --viewport mobile --json report.json
+```
+
+在 Claude Code 裡打 `/health-check`、`/health-check local` 或 `/health-check <網址>` 也會跑同一支腳本，並整理成通過 / 失敗報告 (指令在上層工作區的 `.claude/commands/`)。
+
+- **流程**：
+  1. 先喚醒 Render 後端：輪詢 `/api/health`，再看 `/actuator/health` 的 DB / Redis 狀態。
+  2. 用 `playwright-core` 開本機已安裝的 Chrome (每次都是全新的暫時設定檔，不碰平常的 Chrome 與登入狀態)。
+  3. 桌機 1440×900 與手機 375×812 各走一遍：首頁 → 商品列表 → 找茶測驗 (作答 4 題) → 商品頁 (加入購物車 1 件) → 購物車 (確認品項與應付金額)。
+- **失敗條件**：`console.error`、未捕捉例外、API 或資源回 4xx/5xx、CORS、請求失敗、破圖 (`naturalWidth === 0`，含 CSS 背景圖)、元素超出視窗寬度、頁面沒渲染、購物流程走不完。
+  - 因為 `html, body` 是 `overflow-x: clip`，溢出不會出現捲軸，所以溢出是逐一量元素的位置，而不是看捲軸。
+  - 同一個原因 (例如頁首的 API 失敗) 會合併成一筆，並列出出現在哪些頁。
+  - 失敗的頁面會存整頁截圖。
+- **結束碼**：0 通過、1 有問題、2 檢查本身跑不起來 (例如找不到瀏覽器)，可以直接接在部署流程後面。
+- **唯讀**：不登入、不下單。訪客購物車只存在瀏覽器的 `localStorage`，唯一的 POST 是試算用的 `/api/cart/preview`。
+- **檢查本身也驗證過**：用 Playwright 注入每一類錯誤 (console、例外、CORS、破圖、API 500、請求被拒、手機溢出)，每一類都會被抓到，桌機也不會誤報溢出。
+
 ## 專案結構
 
 ```
@@ -312,7 +338,7 @@ src/styles/    _breakpoints.scss, _tables.scss, _admin-campaign.scss
 mcp/           MCP server (獨立的 package.json / tsconfig，不進 Angular build)
   src/           index.ts (stdio)、server.ts、api-client.ts (上游白名單)、tools/ (5 個工具)、knowledge/ (知識庫 + 檢索)、storefront.ts (共用的前台程式)
   test/          Vitest (InMemoryTransport + 假的 fetch)
-  scripts/       smoke.mjs (對實際後端跑一次)
+  scripts/       smoke.mjs (對實際後端跑一次)、health-check.mjs (部署後的前台健康檢查)
 ```
 
 ## 已知限制與下一步

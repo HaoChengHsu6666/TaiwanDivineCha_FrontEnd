@@ -13,7 +13,8 @@
     "start": "node dist/index.js",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "health-check": "node scripts/health-check.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "^2.5.0",
@@ -23,6 +24,7 @@
     "@modelcontextprotocol/client": "^2.5.0",
     "@types/node": "^22.20.7",
     "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.0",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
